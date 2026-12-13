@@ -1,7 +1,7 @@
 # Compress-token
 
 **MCP server for real token savings in AI agents.**
-Built by [F7 Brasil](https://github.com/f7brasil) — works natively with Claude Code, Cursor, VS Code and Windsurf.
+Built by [F7 Brasil](https://github.com/f7brasil) — works natively with Claude Code, Cursor, VS Code, Cline and Windsurf.
 
 ---
 
@@ -15,7 +15,7 @@ Built by [F7 Brasil](https://github.com/f7brasil) — works natively with Claude
 
 The plugin includes the MCP server, automatic terminal compression and the skill. No `npm install` needed. On Claude Code older than 2.1.275, run `/plugin marketplace add F7BRASIL/Compress-token` and then `/plugin install compress-token@f7brasil`.
 
-### Cursor, VS Code and Windsurf
+### Cursor, VS Code, Cline and Windsurf
 
 ```bash
 npm install -g compress-token

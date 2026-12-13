@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Registra o servidor MCP compress-token nos clientes instalados: Claude Code, Cursor, VS Code e Windsurf.
+ * Registra o servidor MCP compress-token nos clientes instalados: Claude Code, Cursor, VS Code, Cline e Windsurf.
  * Nunca regrava um arquivo que não conseguiu ler e guarda backup do que altera (ver lib.mjs).
  */
 import fs from 'node:fs';
@@ -33,16 +33,27 @@ function vscodeUserDir() {
   return path.join(HOME, '.config', 'Code', 'User');
 }
 
+const CLINE_FILE = 'cline_mcp_settings.json';
+const OLD_CLINE_DIR = path.join(vscodeUserDir(), 'globalStorage', 'saoudrizwan.claude-dev', 'settings');
+
 const EDITORS = [
   { label: 'Cursor', installed: path.join(HOME, '.cursor'), file: path.join(HOME, '.cursor', 'mcp.json'), key: 'mcpServers' },
   { label: 'VS Code', installed: vscodeUserDir(), file: path.join(vscodeUserDir(), 'mcp.json'), key: 'servers' },
+  { label: 'Cline', installed: path.join(HOME, '.cline'), file: path.join(HOME, '.cline', 'data', 'settings', CLINE_FILE), key: 'mcpServers' },
+  { label: 'Cline (versão antiga)', installed: OLD_CLINE_DIR, file: path.join(OLD_CLINE_DIR, CLINE_FILE), key: 'mcpServers' },
   { label: 'Windsurf', installed: path.join(HOME, '.codeium'), file: path.join(HOME, '.codeium', 'windsurf', 'mcp_config.json'), key: 'mcpServers' },
 ];
+
+/** Troca só o que define o servidor; escolhas do usuário (desativado, aprovações, tempo limite) ficam. */
+function withServer(current) {
+  return current?.transport ? { ...current, transport: SERVER } : { ...current, ...SERVER };
+}
 
 function installEditor({ label, file, key }) {
   try {
     updateJson(file, (o) => {
-      (o[key] ??= {})[NAME] = SERVER;
+      const servers = (o[key] ??= {});
+      servers[NAME] = withServer(servers[NAME]);
     });
     return `✓ ${label}: ${file}`;
   } catch (err) {

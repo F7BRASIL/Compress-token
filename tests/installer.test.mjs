@@ -140,3 +140,46 @@ test('postinstall só configura a máquina em instalação global', (t) => {
   assert.equal(global.status, 0);
   assert.equal(fs.existsSync(settings), true);
 });
+
+const clineFile = (home) => path.join(home, '.cline', 'data', 'settings', 'cline_mcp_settings.json');
+
+test('Cline recebe o servidor e mantém os outros', (t) => {
+  const home = tempHome(t);
+  write(clineFile(home), JSON.stringify({ mcpServers: { outro: { command: 'x', env: { A: '1' } } } }));
+  const r = runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  const { mcpServers } = readJson(clineFile(home));
+  assert.deepEqual(mcpServers.outro, { command: 'x', env: { A: '1' } });
+  assert.deepEqual(mcpServers['compress-token'], { type: 'stdio', command: 'node', args: [INDEX] });
+  assert.match(r.out, /✓ Cline/);
+});
+
+test('Cline instalado e ainda sem arquivo de MCP também é configurado', (t) => {
+  const home = tempHome(t);
+  fs.mkdirSync(path.join(home, '.cline'));
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.deepEqual(readJson(clineFile(home)).mcpServers['compress-token'].args, [INDEX]);
+});
+
+test('Cline antigo, que guarda os servidores na pasta do VS Code, é configurado', (t) => {
+  const home = tempHome(t);
+  const dir = path.join(vscodeUserDir(home), 'globalStorage', 'saoudrizwan.claude-dev', 'settings');
+  fs.mkdirSync(dir, { recursive: true });
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.deepEqual(readJson(path.join(dir, 'cline_mcp_settings.json')).mcpServers['compress-token'].args, [INDEX]);
+  assert.equal(fs.existsSync(path.join(home, '.cline')), false);
+});
+
+test('reinstalar troca o caminho e mantém as escolhas do usuário para o servidor', (t) => {
+  const home = tempHome(t);
+  const choices = { disabled: true, autoApprove: ['smart_read'], timeout: 90 };
+  write(clineFile(home), JSON.stringify({ mcpServers: { 'compress-token': { command: 'node', args: ['/velho/index.js'], ...choices } } }));
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.deepEqual(readJson(clineFile(home)).mcpServers['compress-token'], { type: 'stdio', command: 'node', args: [INDEX], ...choices });
+});
+
+test('entrada com o bloco transport é atualizada dentro dele', (t) => {
+  const home = tempHome(t);
+  write(clineFile(home), JSON.stringify({ mcpServers: { 'compress-token': { disabled: true, transport: { type: 'stdio', command: 'node', args: ['/velho/index.js'] } } } }));
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.deepEqual(readJson(clineFile(home)).mcpServers['compress-token'], { disabled: true, transport: { type: 'stdio', command: 'node', args: [INDEX] } });
+});
