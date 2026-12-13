@@ -33,7 +33,7 @@ function readTail(file: string): string {
 }
 
 /** Tokens de entrada da última chamada da conversa principal. */
-export function currentContext(transcript: string): number {
+function currentContext(transcript: string): number {
   for (const line of readTail(transcript).split('\n').reverse()) {
     if (!line.includes('"usage"')) continue;
     try {

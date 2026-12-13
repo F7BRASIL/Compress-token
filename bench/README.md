@@ -53,23 +53,6 @@ Custo com o plugin: +0,6%, com intervalo de 95% entre −3,9% e +5,4%. Ou seja, 
 
 São tarefas curtas, e nelas o Claude já evita saídas longas e não chegou a usar as ferramentas do servidor. Conversas longas, onde está a maior parte do gasto, têm um teste próprio, abaixo.
 
-## Onde o dinheiro realmente está
-
-Medido nos mesmos 30 dias do histórico local, antes de o aviso de peso existir:
-
-| O que | Valor |
-|---|---|
-| Contexto já na primeira chamada | mediana **40 mil tokens** (p75: 64k) |
-| Conversas que nunca usaram nenhum conector | **130 de 184 (71%)** |
-| Chamadas ao `compress-token` | **15** em 16.117 chamadas de ferramenta (0,09%) |
-| Plugins ligados sem uso em 30 dias | **9 de 10** |
-| Maior plugin | `rea-video`, 3.655 KB de texto em 77 arquivos |
-
-Isso é o que motivou o aviso de peso: comprimir saída de comando rende pouco perto de carregar 40 mil tokens parados em toda conversa.
-
-**Uma coisa que eu não fiz, de propósito:** consolidar as 11 ferramentas em uma. O cálculo mostrou que isso economizaria 0,29% da entrada, e o risco de quebrar o uso não compensa.
-
-
 ## Conversa longa
 
 ```bash
@@ -79,17 +62,18 @@ node bench/longa.mjs --turnos 18    # um par de conversas: cerca de US$ 5
 
 Vinte mensagens na mesma conversa: combinados no início, 18 lotes de arquivos para ler e anotar, e no fim uma pergunta sobre os combinados. "Sem" é o Claude Code padrão; "com" é o plugin com resumo automático em 200 mil tokens.
 
-| 13/12/2026, um par | Sem | Com |
-|---|---|---|
-| Custo (US$) | 2,82 | 2,43 (−14%) |
-| Entrada (tokens) | 9.658.651 | 5.069.465 (−48%) |
-| Chamadas | 57 | 57 |
-| Resumos | 1 | 2 |
-| Notas certas | 17/18 | 17/18 |
-| Seguiu a regra combinada | 18/18 | 18/18 |
-| Lembrou dos combinados no fim | sim | sim |
+Resultado de 13/12/2026, Claude Sonnet 5.5, três conversas de cada lado:
 
-É um par só, com uma conversa montada para ser longa. Falta repetir para saber quanto o resultado varia.
+| Rodada | Custo sem (US$) | Custo com (US$) | Entrada sem (tokens) | Entrada com (tokens) |
+|---|---|---|---|---|
+| 1 | 2,82 | 2,43 | 9.658.651 | 5.069.465 |
+| 2 | 2,88 | 2,40 | 9.676.435 | 5.045.921 |
+| 3 | 2,84 | 2,41 | 9.502.458 | 5.045.528 |
+| **Média** | **2,84** | **2,41 (−15%)** | **9.612.515** | **5.053.638 (−47%)** |
+
+Nas seis conversas: 57 chamadas, 17 de 18 notas certas, 18 de 18 seguindo a regra e combinados lembrados no fim. O padrão resumiu uma vez, perto de 350 a 375 mil tokens; com o plugin foram dois resumos, perto de 160 mil.
+
+As rodadas de um mesmo lado não foram todas feitas em pares seguidos, e as seis repetem a mesma conversa, montada para ser longa. O resultado mostra que o efeito é estável nela, não que toda conversa economiza 15%.
 
 **Rodada interrompida não é medição.** Se a cota de 5 horas acabar no meio (HTTP 429), o lado é marcado como inválido, vai para o campo `invalidados` do JSON e o programa sai com código 2. Isso já aconteceu: um segundo par foi interrompido com o lado "sem" em 14 de 18 notas, e antes da correção esse número seria lido como "o padrão do Claude Code erra mais". Ele não erra: a conversa foi cortada. Os arquivos com `-parcial` no nome não servem para comparar.
 

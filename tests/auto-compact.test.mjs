@@ -7,8 +7,8 @@ import { readJson, ROOT, runScript, tempHome, testEnv, write } from './helpers.m
 const settingsOf = (home) => path.join(home, '.claude', 'settings.json');
 
 /** Simula a abertura de uma conversa. */
-function start(home, env = {}) {
-  const r = runScript('build/hook-filter.js', testEnv(home, { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', ...env }), JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 's1' }));
+function start(home, env = {}, payload = {}) {
+  const r = runScript('build/hook-filter.js', testEnv(home, { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', ...env }), JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 's1', ...payload }));
   assert.deepEqual([r.status, r.err], [0, '']);
   return r.out ? JSON.parse(r.out) : null;
 }
@@ -99,4 +99,13 @@ test('o plugin e o instalador do npm registram a abertura da conversa', (t) => {
   write(settingsOf(home), '{}');
   runScript('scripts/install-hooks.mjs', testEnv(home));
   assert.equal(readJson(settingsOf(home)).hooks.SessionStart[0].matcher, 'startup');
+});
+
+test('conversa retomada já grande não recebe palpite sobre plugins na abertura', (t) => {
+  const home = tempHome(t);
+  const transcript = path.join(home, 's1.jsonl');
+  const usage = { input_tokens: 2, cache_creation_input_tokens: 0, cache_read_input_tokens: 358_000 };
+  write(transcript, `${JSON.stringify({ type: 'assistant', message: { model: 'm', usage, content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'superpowers:brainstorming' } }] } })}\n`);
+  write(settingsOf(home), JSON.stringify({ autoCompactWindow: 200_000, enabledPlugins: { 'superpowers@dir': true } }));
+  assert.equal(start(home, {}, { transcript_path: transcript }), null);
 });

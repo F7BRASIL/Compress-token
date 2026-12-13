@@ -36,7 +36,6 @@ From then on it works by itself:
 | When | What happens |
 |---|---|
 | First conversation | Turns on Claude Code's automatic summary at 200,000 tokens and tells you. [Details](#the-automatic-summary) |
-| Conversation that starts heavy | If it already began with a lot of context and you have plugins unused for 30 days, a notice shows the number and points to `/plugin` |
 | Long terminal output | Repeated lines are merged. Logs over 300 lines lose the middle but keep errors, warnings and stack traces |
 | Searches | The path repeated on every line becomes one header per file. No match is lost |
 | Long conversation | If it still grows past 200,000 tokens, you get a notice. It does not enter the agent's context |
@@ -47,21 +46,21 @@ On Claude Code older than 2.1.275, use `/plugin marketplace add F7BRASIL/Compres
 
 ## What we measured
 
-**Long conversation, automatic summary on vs. off.** One pair of 20-message conversations on a public project (commander.js), Claude Sonnet 5.5. Both sides did the work: 17 of 18 notes right, 18 of 18 following the rule set at the start, and both still remembered what was agreed at the beginning after the summary.
+**Long conversation: 15% cheaper, same answers.** The same 20-message conversation on a public project (commander.js), three runs each way, Claude Sonnet 5.5. Averages, with the lowest and highest run:
 
 | | Default Claude Code | With compress-token |
 |---|---|---|
-| Cost | US$ 2.82 | US$ 2.43 (**−14%**) |
-| Input tokens | 9.66 M | 5.07 M (**−48%**) |
-| Calls | 57 | 57 |
-| Summaries | 1 | 2 |
-| Correct notes | 17/18 | 17/18 |
+| Cost | US$ 2.84 (2.82–2.88) | US$ 2.41 (2.40–2.43), **−15%** |
+| Input tokens | 9.61 M (9.50–9.68) | 5.05 M (5.05–5.07), **−47%** |
+| Summaries per conversation | 1 | 2 |
+| Correct notes | 17 of 18 in every run | 17 of 18 in every run |
+| Followed the rule set at the start | 18 of 18 | 18 of 18 |
 
-Cost drops less than input because cache reads are cheap. **This is one pair, not an average** — a second pair was interrupted when the account's 5-hour quota ran out, and was discarded rather than counted. Repeat it yourself: `node bench/longa.mjs --turnos 18` (about US$ 5).
+Cost drops less than input because cache reads are cheap. The saving comes from summarizing at 200,000 tokens, a Claude Code setting that the plugin turns on for you. It is one kind of conversation, built to be long: yours will vary, and one that never passes 200,000 tokens saves nothing here.
 
 **Short tasks: no difference.** Three real tasks, five runs each way, all 30 correct. Cost with the plugin was 0.6% higher, within normal variation (95% interval: −3.9% to +5.4%).
 
-**Fixed weight is the biggest hidden waste.** Measured on this project over 30 days: the typical conversation already started with **40k tokens** before anyone typed, and **71% of conversations never used any connector**. Of 10 enabled plugins, **9 had not been used in 30 days** — and one of them alone carries 3.6 MB of text. That is why the weight notice exists: it shows the number and points to `/plugin`.
+**Why long conversations matter.** Every reply re-reads the whole conversation. Over 30 days of heavy use, that was 97.7% of all tokens. Compressing tool output alone removed 1.6% of what tools returned, which is 0.3% of all input. That is why this project targets conversation length first.
 
 You can repeat both tests: the [benchmark](./bench/README.md) (in Portuguese) uses a public project and checks every answer with code.
 

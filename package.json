@@ -1,6 +1,6 @@
 {
   "name": "compress-token",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "mcpName": "io.github.F7BRASIL/compress-token",
   "description": "See where your AI coding tokens go, then cut the waste automatically.",
   "type": "module",
@@ -19,7 +19,7 @@
   "scripts": {
     "build": "tsc",
     "build:plugin": "node scripts/build-plugin.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build && node --test",
     "prepare": "npm run build",
     "dev": "tsc --watch",
     "setup": "npm run build && node scripts/setup.mjs",

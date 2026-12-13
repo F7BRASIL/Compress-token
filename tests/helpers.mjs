@@ -4,6 +4,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// Os testes conferem os textos em português, seja qual for o idioma da máquina. Importe este arquivo antes de ../build.
+process.env.COMPRESS_TOKEN_LANG = 'pt';
+
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IS_WIN = process.platform === 'win32';
 
@@ -45,7 +48,7 @@ export function pathWith(...dirs) {
 }
 
 export function runScript(rel, env, input) {
-  const r = spawnSync(process.execPath, [path.join(ROOT, rel)], { env, input: input ?? '', encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.resolve(ROOT, rel)], { env, input: input ?? '', encoding: 'utf8', timeout: 60_000 });
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
 
