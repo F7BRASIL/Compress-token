@@ -159,6 +159,8 @@ npm test               # compila e roda os testes
 npm run build:plugin   # atualiza plugin/ depois de mudar src/ ou SKILL.md; faça commit do resultado
 ```
 
+Para lançar uma versão, siga o [PUBLICAR.md](./PUBLICAR.md).
+
 ---
 
 ## Dados persistidos
