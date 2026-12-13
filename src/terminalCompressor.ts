@@ -53,7 +53,7 @@ function omitMiddle(lines: string[]): string[] {
   let omitted = 0;
   let keeping = false;
   const flush = () => {
-    if (omitted) out.push(`[... ${omitted} linhas omitidas]`);
+    if (omitted) out.push(`[... ${omitted} linhas omitidas, nenhuma com erro ou aviso detectado]`);
     omitted = 0;
   };
   lines.forEach((line, i) => {

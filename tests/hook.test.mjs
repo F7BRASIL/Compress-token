@@ -89,7 +89,7 @@ test('log longo mantém início, fim, erros do meio e stack trace', (t) => {
   const out = run(tempHome(t), terminal(lines.join('\n'))).updatedToolOutput.stdout;
   for (const s of ['pedido 100000 ok', 'pedido 101999 ok', 'falha no pedido 101000', 'src/pedido.ts:42:7', '" 502 157']) assert.ok(out.includes(s), s);
   assert.ok(!out.includes('pedido 100700 ok'));
-  assert.match(out, /linhas omitidas/);
+  assert.match(out, /linhas omitidas, nenhuma com erro ou aviso detectado/);
 });
 
 test('barra de progresso fica só com o estado final', (t) => {
