@@ -20,7 +20,7 @@ Desenvolvido pela [F7 Brasil](https://github.com/f7brasil) — funciona nativame
 /plugin install compress-token --marketplace F7BRASIL/Compress-token
 ```
 
-O plugin traz o servidor MCP, a compressão automática de terminal e buscas, o comando de diagnóstico e a skill. Não altera seus arquivos de configuração à mão nem depende de `npm install`. Para remover: `/plugin uninstall compress-token`.
+O plugin traz o servidor MCP, a compressão automática de terminal e buscas, o comando de diagnóstico e a skill. Não depende de `npm install`. Na primeira conversa, faz uma única mudança no seu `settings.json`, com cópia e aviso: [liga o resumo automático](#compressão-automática-no-claude-code). Para remover: `/plugin uninstall compress-token`.
 
 Em versões do Claude Code anteriores à 2.1.275, use dois comandos:
 
