@@ -7,6 +7,7 @@
  * 3. Se ainda assim faltar boa parte do arquivo, o outline avisa quais trechos não aparecem.
  */
 import { extname } from 'path';
+import { t } from './language.js';
 
 const LONG_GAP = 60; // trecho sem símbolos que vale abrir
 const BLIND_GAP = 100; // trecho sem símbolos que conta como não mostrado
@@ -121,9 +122,9 @@ export function buildOutline(content: string, filePath: string): Outline {
 
   const symbols = sorted();
   if (!symbols.length) {
-    return { text: `[OUTLINE vazio — arquivo com ${lines.length} linhas sem símbolos estruturais detectados]`, complete: false };
+    return { text: t(`[OUTLINE vazio — arquivo com ${lines.length} linhas sem símbolos estruturais detectados]`, `[Empty OUTLINE — ${lines.length}-line file with no structure detected]`), complete: false };
   }
-  const header = `[OUTLINE — ${symbols.length} símbolos de ${lines.length} linhas]`;
+  const header = `[OUTLINE — ${symbols.length} ${t('símbolos de', 'symbols from')} ${lines.length} ${t('linhas', 'lines')}]`;
   const blind = gaps(0, lines.length, symbols, BLIND_GAP);
   const hidden = blind.reduce((sum, [a, b]) => sum + b - a, 0);
   const complete = hidden <= lines.length / 2;
@@ -131,7 +132,10 @@ export function buildOutline(content: string, filePath: string): Outline {
   if (!complete) {
     const largest = [...blind].sort((a, b) => b[1] - b[0] - (a[1] - a[0])).slice(0, 5);
     const ranges = largest.sort((a, b) => a[0] - b[0]).map(([a, b]) => `${a + 1}–${b}`);
-    parts.splice(1, 0, `[Outline parcial: ${hidden} linhas sem estrutura visível. Maiores trechos: ${ranges.join(', ')}. Leia-os com slice se precisar.]`);
+    parts.splice(1, 0, t(
+      `[Outline parcial: ${hidden} linhas sem estrutura visível. Maiores trechos: ${ranges.join(', ')}. Leia-os com slice se precisar.]`,
+      `[Partial outline: ${hidden} lines with no visible structure. Largest sections: ${ranges.join(', ')}. Read them with slice if needed.]`,
+    ));
   }
   return { text: parts.join('\n'), complete };
 }

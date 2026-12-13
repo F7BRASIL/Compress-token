@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ROOT, fakeClaude, readJson, runScript, tempHome, testEnv, write } from './helpers.mjs';
@@ -55,17 +55,17 @@ test('hook do plugin comprime sozinho, sem npm install', (t) => {
   assert.match(JSON.parse(r.out).hookSpecificOutput.updatedToolOutput.stdout, /repetições/);
 });
 
-test('diagnóstico do plugin funciona sozinho, e a skill chama o arquivo certo', (t) => {
+test('raio-x do plugin funciona sozinho, e a skill chama o arquivo certo', (t) => {
   const home = tempHome(t);
   const plugin = installedCopy(home);
-  const skill = fs.readFileSync(path.join(plugin, 'skills', 'diagnostico', 'SKILL.md'), 'utf8');
+  const skill = fs.readFileSync(path.join(plugin, 'skills', 'xray', 'SKILL.md'), 'utf8');
   const file = /\$\{CLAUDE_PLUGIN_ROOT\}\/([\w./-]+)/.exec(skill)?.[1];
-  const r = runScript(path.relative(ROOT, path.join(plugin, file)), testEnv(home));
-  assert.match(r.out, /Nenhuma conversa/);
+  const r = spawnSync(process.execPath, [path.join(plugin, file), '--days', '30'], { env: testEnv(home), encoding: 'utf8' });
+  assert.match(r.stdout, /Nenhuma conversa/);
 });
 
 test('arquivos gerados do plugin estão em dia com o código', () => {
-  const files = ['dist/server.cjs', 'dist/hook.cjs', 'dist/diagnostico.cjs', 'skills/compress-token/SKILL.md', '.claude-plugin/plugin.json'];
+  const files = ['dist/server.cjs', 'dist/hook.cjs', 'skills/compress-token/SKILL.md', '.claude-plugin/plugin.json'];
   const snapshot = () => files.map((f) => fs.readFileSync(path.join(PLUGIN, f), 'utf8').replaceAll('\r\n', '\n'));
   const before = snapshot();
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-plugin.mjs')]);

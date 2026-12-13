@@ -5,6 +5,7 @@
 import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
+import { t } from './language.js';
 
 /** Tamanho recomendado para resumir a conversa. */
 export const COMPACT_AT = 200_000;
@@ -69,8 +70,11 @@ export function longConversationNotice(session: string, transcript: string): str
   mkdirSync(dirname(STATE_FILE), { recursive: true });
   writeFileSync(STATE_FILE, JSON.stringify([...levels].slice(-MAX_SESSIONS)));
   if (level < known) return null;
-  return (
-    `compress-token: esta conversa tem ${Math.round(context / 1000)} mil tokens, relidos a cada chamada. ` +
-    'Assunto novo: /clear. Mesmo assunto: /compact. Para resumir sempre sozinho nesse tamanho: /autocompact 200k.'
+  const size = Math.round(context / 1000);
+  return t(
+    `compress-token: esta conversa ficou longa (${size} mil tokens), e tudo é relido a cada resposta. ` +
+      'Assunto novo: /clear. Mesmo assunto: /compact. Para resumir sempre sozinho: /autocompact 200k.',
+    `compress-token: this conversation is long (${size}k tokens), and all of it is read again on every reply. ` +
+      'New subject: /clear. Same subject: /compact. To always summarize automatically: /autocompact 200k.',
   );
 }

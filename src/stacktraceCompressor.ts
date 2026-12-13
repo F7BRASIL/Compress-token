@@ -1,3 +1,4 @@
+import { t } from './language.js';
 const NOISE_PATTERNS = [
   /node_modules/,
   /node:internal/,
@@ -42,13 +43,13 @@ export function compressStacktrace(text: string): StacktraceResult {
         continue;
       }
       if (consecutiveNoise > 0) {
-        result.push(`    ... ${consecutiveNoise} frame(s) internos omitidos`);
+        result.push(`    ... ${consecutiveNoise} ${t('frame(s) internos omitidos', 'internal frame(s) omitted')}`);
         consecutiveNoise = 0;
       }
       result.push(line);
     } else {
       if (consecutiveNoise > 0) {
-        result.push(`    ... ${consecutiveNoise} frame(s) internos omitidos`);
+        result.push(`    ... ${consecutiveNoise} ${t('frame(s) internos omitidos', 'internal frame(s) omitted')}`);
         consecutiveNoise = 0;
       }
       result.push(line);
@@ -56,7 +57,7 @@ export function compressStacktrace(text: string): StacktraceResult {
   }
 
   if (consecutiveNoise > 0) {
-    result.push(`    ... ${consecutiveNoise} frame(s) internos omitidos`);
+    result.push(`    ... ${consecutiveNoise} ${t('frame(s) internos omitidos', 'internal frame(s) omitted')}`);
   }
 
   // Remove duplicate consecutive error blocks
@@ -67,7 +68,7 @@ export function compressStacktrace(text: string): StacktraceResult {
     // Skip exact duplicate lines
     let count = 1;
     while (i + count < result.length && result[i + count] === result[i]) count++;
-    if (count > 1) deduped.push(`[linha repetida x${count}]`);
+    if (count > 1) deduped.push(`[${t('linha repetida', 'line repeated')} x${count}]`);
     i += count;
   }
 
@@ -83,7 +84,7 @@ export function compressStacktrace(text: string): StacktraceResult {
 export function formatStacktraceReport(r: StacktraceResult): string {
   return (
     r.compressed +
-    `\n\n📋 Frames removidos: ${r.removedFrames} internos | ` +
-    `Linhas: ${r.originalLines} → ${r.compressedLines}`
+    `\n\n📋 ${t('Frames internos removidos', 'Internal frames removed')}: ${r.removedFrames} | ` +
+    `${t('Linhas', 'Lines')}: ${r.originalLines} → ${r.compressedLines}`
   );
 }

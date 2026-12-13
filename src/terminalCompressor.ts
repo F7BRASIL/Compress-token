@@ -5,6 +5,7 @@
  * (ignorando o horário) e só corta o meio de textos que são claramente log. Código, listas e ids passam intactos.
  */
 import { TIME_PATTERNS, collapseDuplicateLines } from './compressor.js';
+import { t } from './language.js';
 
 const MAX_LOG_LINES = 300;
 const HEAD_LINES = 40;
@@ -53,7 +54,7 @@ function omitMiddle(lines: string[]): string[] {
   let omitted = 0;
   let keeping = false;
   const flush = () => {
-    if (omitted) out.push(`[... ${omitted} linhas omitidas, nenhuma com erro ou aviso detectado]`);
+    if (omitted) out.push(`[... ${omitted} ${t('linhas omitidas, nenhuma com erro ou aviso detectado', 'lines omitted, none with a detected error or warning')}]`);
     omitted = 0;
   };
   lines.forEach((line, i) => {

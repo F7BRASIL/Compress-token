@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
+import { t } from './language.js';
 
 const STATS_FILE = join(homedir(), '.compress-token-stats.json');
 
@@ -86,8 +87,8 @@ export function recordSaved(originalTokens: number, compressedTokens: number): C
 
 export function formatMetricsReport(metrics: CompressionMetrics): string {
   return (
-    `📊 Tokens originais: ${metrics.originalTokens} | ` +
-    `Após compressão: ${metrics.compressedTokens} | ` +
-    `Economizados: ${metrics.savedTokens} (${metrics.savingPercent}%)`
+    `📊 ${t('Tokens originais', 'Original tokens')}: ${metrics.originalTokens} | ` +
+    `${t('Após compressão', 'After compression')}: ${metrics.compressedTokens} | ` +
+    `${t('Economizados', 'Saved')}: ${metrics.savedTokens} (${metrics.savingPercent}%)`
   );
 }

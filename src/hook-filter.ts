@@ -17,6 +17,7 @@ import { autoCompress, type ToolResponse } from './autoCompress.js';
 import { longConversationNotice } from './longConversation.js';
 import { estimateTokens, recordSaved } from './metrics.js';
 import { saveOriginal } from './outputStore.js';
+import { t } from './language.js';
 
 const LARGE_READ_CHARS = 20_000;
 
@@ -43,7 +44,10 @@ function handleOutput(tool: string, payload: HookPayload): void {
   let after = result.after;
   if (result.original !== undefined) {
     const file = saveOriginal(result.original);
-    const note = `[compress-token: saída comprimida de ~${Math.ceil(result.before / 4)} para ~${Math.ceil(after / 4)} tokens. Original completo: ${file}]\n`;
+    const note = t(
+      `[compress-token: saída comprimida de ~${Math.ceil(result.before / 4)} para ~${Math.ceil(after / 4)} tokens. Original completo: ${file}]\n`,
+      `[compress-token: output compressed from ~${Math.ceil(result.before / 4)} to ~${Math.ceil(after / 4)} tokens. Full original: ${file}]\n`,
+    );
     const target = changes.stdout !== (response.stdout ?? '') ? 'stdout' : 'stderr';
     changes[target] = note + changes[target];
     after += note.length;
@@ -57,9 +61,10 @@ function handleRead(payload: HookPayload): void {
   if (!file?.content || file.content.length < LARGE_READ_CHARS) return;
   if ((file.numLines ?? 0) < (file.totalLines ?? 0)) return;
   emit({
-    additionalContext:
-      `[compress-token] Esta leitura custou ~${estimateTokens(file.content)} tokens. Em arquivos grandes, ` +
-      'comece por `smart_read` em modo outline e leia só o trecho necessário.',
+    additionalContext: t(
+      `[compress-token] Esta leitura custou ~${estimateTokens(file.content)} tokens. Em arquivos grandes, comece por \`smart_read\` em modo outline e leia só o trecho necessário.`,
+      `[compress-token] This read cost ~${estimateTokens(file.content)} tokens. For large files, start with \`smart_read\` in outline mode and read only the section you need.`,
+    ),
   });
 }
 

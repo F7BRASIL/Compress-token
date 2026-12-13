@@ -1,3 +1,4 @@
+import { t } from './language.js';
 // Strip ANSI color/escape codes
 function stripAnsi(text: string): string {
   // eslint-disable-next-line no-control-regex
@@ -41,7 +42,7 @@ function repeatNote(count: number, lines: string[], lastLine: string): string {
   const a = firstTime(lines[0] ?? '');
   const b = firstTime(lastLine);
   const span = a && b && a !== b ? `: ${a} → ${b}` : '';
-  return `[x${count} repetições${span}]`;
+  return `[${t(`x${count} repetições`, `repeated x${count}`)}${span}]`;
 }
 
 // Junta repetições consecutivas — linha igual OU igual a menos de horário/ids/números — e blocos repetidos
@@ -76,7 +77,7 @@ export function collapseDuplicateLines(text: string, keyOf: (line: string) => st
       result.push(...block);
       const last = lines[i + best.count * best.period - 1] ?? '';
       const note = repeatNote(best.count, block, last);
-      result.push(best.period === 1 ? note : note.replace('repetições', `repetições do bloco de ${best.period} linhas`));
+      result.push(best.period === 1 ? note : note.replace(t('repetições', 'repeated'), t(`repetições do bloco de ${best.period} linhas`, `${best.period}-line block repeated`)));
       i += best.count * best.period;
     } else {
       result.push(lines[i]);

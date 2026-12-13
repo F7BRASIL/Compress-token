@@ -1,6 +1,7 @@
 import { existsSync, statSync } from 'fs';
 import { createRequire } from 'module';
 import { dirname, extname, basename, join } from 'path';
+import { formatNumber, t } from './language.js';
 
 // sharp is a native module — import dynamically to give a clear error if not installed
 async function getSharp(): Promise<typeof import('sharp').default> {
@@ -10,11 +11,13 @@ async function getSharp(): Promise<typeof import('sharp').default> {
   } catch {
     // O plugin do Claude Code não traz o sharp; ele pode ficar na pasta de dados do plugin.
     const dataDir = process.env.CLAUDE_PLUGIN_DATA;
-    if (!dataDir) throw new Error('Dependência "sharp" não encontrada. Execute: npm install sharp');
+    if (!dataDir) throw new Error(t('Dependência "sharp" não encontrada. Execute: npm install sharp', 'Dependency "sharp" not found. Run: npm install sharp'));
     try {
       return createRequire(join(dataDir, 'package.json'))('sharp');
     } catch {
-      throw new Error(`Dependência "sharp" não encontrada. Execute: npm install --prefix "${dataDir}" sharp`);
+      throw new Error(
+        t('Dependência "sharp" não encontrada. Execute', 'Dependency "sharp" not found. Run') + `: npm install --prefix "${dataDir}" sharp`,
+      );
     }
   }
 }
@@ -62,13 +65,13 @@ export async function compressImage(
   options: ImageCompressOptions = {}
 ): Promise<ImageCompressResult> {
   if (!existsSync(inputPath)) {
-    throw new Error(`Arquivo não encontrado: ${inputPath}`);
+    throw new Error(t(`Arquivo não encontrado: ${inputPath}`, `File not found: ${inputPath}`));
   }
 
   const ext = extname(inputPath).toLowerCase();
   if (!SUPPORTED_EXTENSIONS.has(ext)) {
     throw new Error(
-      `Formato não suportado: ${ext}. Formatos aceitos: ${[...SUPPORTED_EXTENSIONS].join(', ')}`
+      `${t('Formato não suportado', 'Unsupported format')}: ${ext}. ${t('Formatos aceitos', 'Accepted formats')}: ${[...SUPPORTED_EXTENSIONS].join(', ')}`
     );
   }
 
@@ -126,9 +129,9 @@ export async function compressImage(
 export function formatImageReport(r: ImageCompressResult): string {
   const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
   return [
-    `🖼️  Arquivo salvo em: ${r.outputPath}`,
-    `📐 Dimensões: ${r.originalDimensions.width}×${r.originalDimensions.height} → ${r.finalDimensions.width}×${r.finalDimensions.height}`,
-    `💾 Tamanho: ${kb(r.originalSize)} → ${kb(r.compressedSize)} (economizou ${kb(r.savedBytes)} · ${r.savedPercent}%)`,
-    `🪙 Tokens de visão estimados: ${r.estimatedOriginalTokens.toLocaleString('pt-BR')} → ${r.estimatedCompressedTokens.toLocaleString('pt-BR')} (economizou ${r.estimatedSavedTokens.toLocaleString('pt-BR')} tokens)`,
+    `🖼️  ${t('Arquivo salvo em', 'File saved to')}: ${r.outputPath}`,
+    `📐 ${t('Dimensões', 'Dimensions')}: ${r.originalDimensions.width}×${r.originalDimensions.height} → ${r.finalDimensions.width}×${r.finalDimensions.height}`,
+    `💾 ${t('Tamanho', 'Size')}: ${kb(r.originalSize)} → ${kb(r.compressedSize)} (${t('economizou', 'saved')} ${kb(r.savedBytes)} · ${r.savedPercent}%)`,
+    `🪙 ${t('Tokens de visão estimados', 'Estimated vision tokens')}: ${formatNumber(r.estimatedOriginalTokens)} → ${formatNumber(r.estimatedCompressedTokens)} (${t('economizou', 'saved')} ${formatNumber(r.estimatedSavedTokens)} tokens)`,
   ].join('\n');
 }

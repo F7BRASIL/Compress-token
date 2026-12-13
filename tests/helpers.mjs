@@ -15,8 +15,8 @@ export function tempHome(t) {
 }
 
 export function testEnv(home, extra = {}) {
-  const env = { ...process.env, HOME: home, USERPROFILE: home, ...extra };
-  for (const k of ['CLAUDE_CONFIG_DIR', 'COMPRESS_TOKEN_AUTO', 'CLAUDE_PLUGIN_DATA']) {
+  const env = { ...process.env, HOME: home, USERPROFILE: home, COMPRESS_TOKEN_LANG: 'pt', ...extra };
+  for (const k of ['CLAUDE_CONFIG_DIR', 'COMPRESS_TOKEN_AUTO', 'CLAUDE_PLUGIN_DATA', 'CODEX_HOME']) {
     if (!(k in extra)) delete env[k];
   }
   return env;

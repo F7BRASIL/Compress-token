@@ -14,6 +14,7 @@
  *   - 50 KB por response
  *   - threshold 0.55 (ajustável por chamada)
  */
+import { formatNumber, t } from './language.js';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
@@ -285,17 +286,17 @@ export function cacheClear(): number {
 }
 
 export function formatCacheReport(r: CacheReport): string {
-  if (r.entries === 0) return '🗂  Cache vazio.';
+  if (r.entries === 0) return t('🗂  Cache vazio.', '🗂  The cache is empty.');
   const lines = [
     '🗂  compress-token — semantic cache',
     '',
-    `Entradas         : ${r.entries}`,
-    `Hits acumulados  : ${r.totalHits}`,
-    `Tokens economizados por hits : ${r.totalSavedTokensIfHit.toLocaleString('pt-BR')}`,
+    `${t('Entradas', 'Entries')}: ${r.entries}`,
+    `${t('Hits acumulados', 'Total hits')}: ${r.totalHits}`,
+    `${t('Tokens economizados por hits', 'Tokens saved by hits')}: ${formatNumber(r.totalSavedTokensIfHit)}`,
   ];
   if (r.topHit) {
     const tagStr = r.topHit.tags.length ? ` (tags: ${r.topHit.tags.join(', ')})` : '';
-    lines.push(`Mais quente      : ${r.topHit.hits} hits — "${r.topHit.prompt.slice(0, 60)}${r.topHit.prompt.length > 60 ? '…' : ''}"${tagStr}`);
+    lines.push(`${t('Mais quente', 'Most used')}: ${r.topHit.hits} hits — "${r.topHit.prompt.slice(0, 60)}${r.topHit.prompt.length > 60 ? '…' : ''}"${tagStr}`);
   }
   return lines.join('\n');
 }

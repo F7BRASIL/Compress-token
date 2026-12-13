@@ -20,7 +20,9 @@ import { compressImage, formatImageReport } from './imageCompressor.js';
 import { compressStacktrace, formatStacktraceReport } from './stacktraceCompressor.js';
 import { compressCsv } from './csvCompressor.js';
 import { compressJson, formatJsonReport } from './jsonCompressor.js';
+import { formatNumber, t } from './language.js';
 import { sourceText } from './sourceText.js';
+import { runXray } from './xray.js';
 import { compressTerminal } from './terminalCompressor.js';
 import { cacheGet, cacheSet, cacheReport, cacheClear, formatCacheReport } from './semanticCache.js';
 
@@ -33,7 +35,7 @@ const server = new Server(
 const str = (description?: string) => ({ type: 'string', description });
 const num = (description?: string) => ({ type: 'number', description });
 const tags = { type: 'array', items: { type: 'string' } };
-const source = { filePath: str('Preferido: só o resultado entra na conversa'), text: str() };
+const source = { filePath: str(t('Preferido: só o resultado entra na conversa', 'Preferred: only the result enters the conversation')), text: str() };
 
 function tool(name: string, description: string, properties: Record<string, object> = {}, required?: string[]) {
   return { name, description, inputSchema: { type: 'object' as const, properties, required } };
@@ -42,39 +44,39 @@ function tool(name: string, description: string, properties: Record<string, obje
 const TOOLS = [
   tool(
     'smart_read',
-    'Lê arquivo gastando pouco. Arquivo grande: comece por outline (só a estrutura) e leia o trecho com slice (exato, numerado). full tira comentários. Sem mudança, não repete.',
-    { filePath: str(), mode: { type: 'string', enum: ['full', 'outline', 'slice'] }, startLine: num(), endLine: num('Inclusiva') },
+    t('Lê arquivo gastando pouco. Arquivo grande: comece por outline (só a estrutura) e leia o trecho com slice (exato, numerado). full tira comentários. Sem mudança, não repete.', 'Reads a file cheaply. Large file: start with outline (structure only), then read the section with slice (exact, numbered). full drops comments. Unchanged files are not repeated.'),
+    { filePath: str(), mode: { type: 'string', enum: ['full', 'outline', 'slice'] }, startLine: num(), endLine: num(t('Inclusiva', 'Inclusive')) },
     ['filePath'],
   ),
-  tool('compress_context', 'Resume log ou texto: junta linhas repetidas e mantém erros e avisos.', {
+  tool('compress_context', t('Resume log ou texto: junta linhas repetidas e mantém erros e avisos.', 'Summarizes a log or text: merges repeated lines, keeps errors and warnings.'), {
     ...source,
     type: { type: 'string', enum: ['auto', 'log', 'code', 'text'] },
   }),
-  tool('compress_csv', 'Resume CSV: colunas, tipos, estatísticas e amostra.', { ...source, sampleRows: num('Padrão 5') }),
-  tool('compress_json', 'Resume JSON: tira nulos, encurta textos e listas.', {
+  tool('compress_csv', t('Resume CSV: colunas, tipos, estatísticas e amostra.', 'Summarizes a CSV: columns, types, statistics and a sample.'), { ...source, sampleRows: num(t('Padrão 5', 'Default 5')) }),
+  tool('compress_json', t('Resume JSON: tira nulos, encurta textos e listas.', 'Summarizes JSON: drops nulls, shortens strings and lists.'), {
     ...source,
-    maxStringLength: num('Padrão 200'),
-    maxArrayItems: num('Padrão 5'),
-    maxDepth: num('Padrão 8'),
+    maxStringLength: num(t('Padrão 200', 'Default 200')),
+    maxArrayItems: num(t('Padrão 5', 'Default 5')),
+    maxDepth: num(t('Padrão 8', 'Default 8')),
     removeNulls: { type: 'boolean' },
   }),
-  tool('compress_stacktrace', 'Tira de um stack trace as linhas de bibliotecas.', source),
+  tool('compress_stacktrace', t('Tira de um stack trace as linhas de bibliotecas.', 'Drops library lines from a stack trace.'), source),
   tool(
     'compress_image',
-    'Reduz uma imagem antes de lê-la. Salva uma cópia _compressed e devolve o caminho.',
-    { filePath: str(), maxWidth: num('Padrão 1280'), maxHeight: num('Padrão 1280'), quality: num('1 a 100, padrão 80'), outputPath: str() },
+    t('Reduz uma imagem antes de lê-la. Salva uma cópia _compressed e devolve o caminho.', 'Shrinks an image before reading it. Saves a _compressed copy and returns its path.'),
+    { filePath: str(), maxWidth: num(t('Padrão 1280', 'Default 1280')), maxHeight: num(t('Padrão 1280', 'Default 1280')), quality: num(t('1 a 100, padrão 80', '1 to 100, default 80')), outputPath: str() },
     ['filePath'],
   ),
   tool(
     'cache_get',
-    'Procura resposta já gravada para uma pergunta parecida. Use antes de refazer pesquisa que se repete.',
-    { prompt: str(), model: str(), tags, threshold: num('0 a 1, padrão 0.55') },
+    t('Procura resposta já gravada para uma pergunta parecida. Use antes de refazer pesquisa que se repete.', 'Finds a saved answer to a similar question. Use before repeating research.'),
+    { prompt: str(), model: str(), tags, threshold: num(t('0 a 1, padrão 0.55', '0 to 1, default 0.55')) },
     ['prompt'],
   ),
-  tool('cache_set', 'Grava uma resposta para cache_get reaproveitar.', { prompt: str(), response: str(), model: str(), tags }, ['prompt', 'response']),
-  tool('cache_report', 'Uso do cache de respostas.'),
-  tool('cache_clear', 'Apaga todo o cache de respostas.', { confirm: { type: 'boolean' } }, ['confirm']),
-  tool('token_savings_report', 'Total de tokens economizados.'),
+  tool('cache_set', t('Grava uma resposta para cache_get reaproveitar.', 'Saves an answer for cache_get to reuse.'), { prompt: str(), response: str(), model: str(), tags }, ['prompt', 'response']),
+  tool('cache_report', t('Uso do cache de respostas.', 'Answer cache usage.')),
+  tool('cache_clear', t('Apaga todo o cache de respostas.', 'Deletes the whole answer cache.'), { confirm: { type: 'boolean' } }, ['confirm']),
+  tool('token_savings_report', t('Total de tokens economizados.', 'Total tokens saved.')),
 ];
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
@@ -134,7 +136,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   try {
     return await callTool(params.name, params.arguments ?? {});
   } catch (err) {
-    return { content: [{ type: 'text', text: `Erro em ${params.name}: ${(err as Error).message}` }], isError: true };
+    return { content: [{ type: 'text', text: `${t('Erro em', 'Error in')} ${params.name}: ${(err as Error).message}` }], isError: true };
   }
 });
 
@@ -156,12 +158,12 @@ async function callTool(name: string, args: Record<string, unknown>) {
       const lines = [result.content];
       if (!result.fromCache) {
         lines.push('');
-        lines.push(`💾 Modo: ${result.mode} | Tokens economizados nesta leitura: ${result.savedTokens}`);
+        lines.push(`💾 ${t('Modo', 'Mode')}: ${result.mode} | ${t('Tokens economizados nesta leitura', 'Tokens saved in this read')}: ${result.savedTokens}`);
       }
       return { content: [{ type: 'text', text: lines.join('\n') }] };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      return { content: [{ type: 'text', text: `Erro ao ler arquivo: ${msg}` }], isError: true };
+      return { content: [{ type: 'text', text: `${t('Erro ao ler arquivo', 'Could not read the file')}: ${msg}` }], isError: true };
     }
   }
 
@@ -200,7 +202,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
     return {
       content: [{
         type: 'text',
-        text: result.report + `\n\n📋 Linhas originais: ${result.originalLines} → resumo em ${result.reportLines} linhas (economizou ~${Math.max(0, savings)}% de chars)`,
+        text: result.report + `\n\n📋 ${t('Linhas originais', 'Original lines')}: ${result.originalLines} → ${result.reportLines} (${t('economizou', 'saved')} ~${Math.max(0, savings)}%)`,
       }],
     };
   }
@@ -209,7 +211,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
     const input = CompressJsonInput.parse(args);
     const text = sourceText(input);
     if (input.filePath && !isJson(text)) {
-      throw new Error('o arquivo não é um JSON válido; leia um trecho com smart_read em modo slice');
+      throw new Error(t('o arquivo não é um JSON válido; leia um trecho com smart_read em modo slice', 'the file is not valid JSON; read a section with smart_read in slice mode'));
     }
     const result = compressJson(text, {
       maxStringLength: input.maxStringLength,
@@ -237,7 +239,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
       return { content: [{ type: 'text', text: formatImageReport(result) }] };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      return { content: [{ type: 'text', text: `Erro ao comprimir imagem: ${msg}` }], isError: true };
+      return { content: [{ type: 'text', text: `${t('Erro ao comprimir imagem', 'Could not compress the image')}: ${msg}` }], isError: true };
     }
   }
 
@@ -255,14 +257,14 @@ async function callTool(name: string, args: Record<string, unknown>) {
       return {
         content: [{
           type: 'text',
-          text: `🗂 cache MISS — verifiquei ${result.checked} entradas (threshold ${result.threshold.toFixed(2)}). Nada semelhante o bastante.`,
+          text: `🗂 cache MISS — ${t('verifiquei', 'checked')} ${result.checked} ${t('entradas', 'entries')} (threshold ${result.threshold.toFixed(2)}). ${t('Nada semelhante o bastante.', 'Nothing similar enough.')}`,
         }],
       };
     }
     const e = result.entry!;
     const header =
-      `🗂 cache HIT — similaridade ${result.similarity!.toFixed(3)} (threshold ${result.threshold.toFixed(2)}) · ` +
-      `id ${e.id} · hits ${e.hits} · tokens poupados ${e.savedTokens}`;
+      `🗂 cache HIT — ${t('similaridade', 'similarity')} ${result.similarity!.toFixed(3)} (threshold ${result.threshold.toFixed(2)}) · ` +
+      `id ${e.id} · hits ${e.hits} · ${t('tokens poupados', 'tokens saved')} ${e.savedTokens}`;
     return { content: [{ type: 'text', text: `${header}\n\n${e.response}` }] };
   }
 
@@ -279,7 +281,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
     return {
       content: [{
         type: 'text',
-        text: `🗂 cache SET · id ${entry.id} · tokens poupados estimados por hit: ${entry.savedTokens}`,
+        text: `🗂 cache SET · id ${entry.id} · ${t('tokens poupados estimados por hit', 'estimated tokens saved per hit')}: ${entry.savedTokens}`,
       }],
     };
   }
@@ -293,36 +295,40 @@ async function callTool(name: string, args: Record<string, unknown>) {
     const input = z.object({ confirm: z.boolean() }).parse(args);
     if (!input.confirm) {
       return {
-        content: [{ type: 'text', text: 'cache_clear: confirm=true é obrigatório.' }],
+        content: [{ type: 'text', text: t('cache_clear: confirm=true é obrigatório.', 'cache_clear: confirm=true is required.') }],
         isError: true,
       };
     }
     const removed = cacheClear();
-    return { content: [{ type: 'text', text: `🗂 cache limpo — ${removed} entradas removidas.` }] };
+    return { content: [{ type: 'text', text: `🗂 ${t('cache limpo, entradas removidas', 'cache cleared, entries removed')}: ${removed}` }] };
   }
 
   if (name === 'token_savings_report') {
     const stats = loadStats();
     const report = [
-      '📈 Relatório de Economia de Tokens — Compress-token',
+      t('📈 Relatório de Economia de Tokens — Compress-token', '📈 Token savings report — Compress-token'),
       '',
-      `Total de requisições processadas : ${stats.totalRequests}`,
-      `Tokens originais acumulados      : ${stats.totalOriginalTokens.toLocaleString('pt-BR')}`,
-      `Tokens economizados (total)      : ${stats.totalSavedTokens.toLocaleString('pt-BR')}`,
-      `Percentual médio de economia     : ${stats.averageSavingPercent}%`,
+      `${t('Requisições processadas', 'Requests processed')}: ${stats.totalRequests}`,
+      `${t('Tokens originais', 'Original tokens')}: ${formatNumber(stats.totalOriginalTokens)}`,
+      `${t('Tokens economizados', 'Tokens saved')}: ${formatNumber(stats.totalSavedTokens)}`,
+      `${t('Economia média', 'Average savings')}: ${stats.averageSavingPercent}%`,
       '',
-      `📁 Dados em: ~/.compress-token-stats.json`,
+      `📁 ${t('Dados em', 'Data in')}: ~/.compress-token-stats.json`,
     ].join('\n');
     return { content: [{ type: 'text', text: report }] };
   }
 
   return {
-    content: [{ type: 'text', text: `Ferramenta desconhecida: ${name}` }],
+    content: [{ type: 'text', text: `${t('Ferramenta desconhecida', 'Unknown tool')}: ${name}` }],
     isError: true,
   };
 }
 
 async function main() {
+  // No terminal, ou com opções, mostra o raio-x. Clientes MCP chamam sem opções e falam pelo stdin.
+  const args = process.argv.slice(2);
+  if (args.length || process.stdin.isTTY) return runXray(args);
+
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // Server runs until process exits; no console output to avoid corrupting stdio MCP stream

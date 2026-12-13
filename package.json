@@ -7,7 +7,6 @@
   "bin": {
     "compress-token": "build/index.js",
     "compress-token-hook-filter": "build/hook-filter.js",
-    "compress-token-diagnostico": "build/diagnostico.js",
     "compress-token-dashboard": "build/dashboard.js",
     "compress-token-setup": "scripts/setup.mjs"
   },

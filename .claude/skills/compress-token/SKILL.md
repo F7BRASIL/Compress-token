@@ -32,5 +32,5 @@ que mudam, como preços e status de serviços, sem conferir a fonte.
 | Ferramenta | Quando usar |
 |---|---|
 | `compress_image` | Reduzir uma imagem antes de lê-la |
-| `/compress-token:diagnostico` | Sugira ao usuário do Claude Code quando ele perguntar por que gasta tantos tokens |
+| `/compress-token:xray` | Sugira ao usuário do Claude Code quando ele perguntar por que gasta tantos tokens |
 | `token_savings_report` | Quando o usuário pedir o relatório de economia |

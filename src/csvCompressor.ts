@@ -1,3 +1,4 @@
+import { formatNumber, t } from './language.js';
 export interface CsvSummary {
   report: string;
   originalLines: number;
@@ -35,7 +36,7 @@ function inferType(values: string[]): string {
   const nonEmpty = values.filter((v) => v !== '' && v !== 'null' && v !== 'NULL' && v !== 'N/A');
   if (nonEmpty.length === 0) return 'vazio';
   const allNumeric = nonEmpty.every((v) => !isNaN(Number(v)));
-  if (allNumeric) return 'número';
+  if (allNumeric) return t('número', 'number');
   const datePattern = /^\d{4}-\d{2}-\d{2}|^\d{2}\/\d{2}\/\d{4}/;
   if (nonEmpty.every((v) => datePattern.test(v))) return 'data';
   const uniq = new Set(nonEmpty);
@@ -49,13 +50,13 @@ function numericStats(values: string[]): string {
   const min = Math.min(...nums);
   const max = Math.max(...nums);
   const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
-  return `min=${min.toLocaleString('pt-BR')} max=${max.toLocaleString('pt-BR')} média=${avg.toFixed(2)}`;
+  return `min=${formatNumber(min)} max=${formatNumber(max)} ${t('média', 'mean')}=${avg.toFixed(2)}`;
 }
 
 export function compressCsv(text: string, sampleRows = 5): CsvSummary {
   const lines = text.split('\n').filter((l) => l.trim() !== '');
   if (lines.length === 0) {
-    return { report: '[CSV vazio]', originalLines: 0, reportLines: 1 };
+    return { report: t('[CSV vazio]', '[Empty CSV]'), originalLines: 0, reportLines: 1 };
   }
 
   const sep = detectSeparator(lines[0]);
@@ -73,29 +74,29 @@ export function compressCsv(text: string, sampleRows = 5): CsvSummary {
   }
 
   const report: string[] = [
-    `📊 CSV — ${totalRows.toLocaleString('pt-BR')} linhas × ${headers.length} colunas`,
-    `Separador: "${sep === '\t' ? '\\t' : sep}"`,
+    `📊 CSV — ${formatNumber(totalRows)} ${t('linhas', 'rows')} × ${headers.length} ${t('colunas', 'columns')}`,
+    `${t('Separador', 'Separator')}: "${sep === '\t' ? '\\t' : sep}"`,
     '',
-    '## Colunas',
+    t('## Colunas', '## Columns'),
   ];
 
   for (let i = 0; i < headers.length; i++) {
     const vals = columns[i];
     const nullCount = vals.filter((v) => v === '' || v === 'null' || v === 'NULL' || v === 'N/A').length;
     const type = inferType(vals);
-    const nullInfo = nullCount > 0 ? ` | nulos: ${nullCount}` : '';
-    const stats = type === 'número' ? ` | ${numericStats(vals)}` : '';
+    const nullInfo = nullCount > 0 ? ` | ${t('nulos', 'nulls')}: ${nullCount}` : '';
+    const stats = type === t('número', 'number') ? ` | ${numericStats(vals)}` : '';
     report.push(`  ${i + 1}. ${headers[i]} [${type}${nullInfo}${stats}]`);
   }
 
   // Sample rows
   const sample = dataLines.slice(0, sampleRows);
   if (sample.length > 0) {
-    report.push('', `## Amostra (${sample.length} de ${totalRows} linhas)`);
+    report.push('', t(`## Amostra (${sample.length} de ${totalRows} linhas)`, `## Sample (${sample.length} of ${totalRows} rows)`));
     report.push(lines[0]); // header
     sample.forEach((l) => report.push(l));
     if (totalRows > sampleRows) {
-      report.push(`... mais ${totalRows - sampleRows} linhas omitidas`);
+      report.push(t(`... mais ${totalRows - sampleRows} linhas omitidas`, `... ${totalRows - sampleRows} more rows omitted`));
     }
   }
 

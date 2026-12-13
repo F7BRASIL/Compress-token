@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+import { t } from './language.js';
 
 /** Lê um arquivo de texto em UTF-8 ou UTF-16 (padrão do PowerShell antigo), sem a marca do início. */
 export function readText(filePath: string): string {
@@ -11,5 +12,5 @@ export function readText(filePath: string): string {
 export function sourceText(input: { text?: string; filePath?: string }): string {
   if (input.filePath) return readText(input.filePath);
   if (input.text !== undefined) return input.text;
-  throw new Error('informe filePath (recomendado) ou text');
+  throw new Error(t('informe filePath (recomendado) ou text', 'provide filePath (recommended) or text'));
 }

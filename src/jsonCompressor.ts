@@ -1,3 +1,4 @@
+import { formatNumber, t } from './language.js';
 export interface JsonCompressOptions {
   maxStringLength?: number;  // trunca strings longas (padrão: 200)
   maxArrayItems?: number;    // mostra só N itens de arrays (padrão: 5)
@@ -15,7 +16,7 @@ function compressValue(
   opts: Required<JsonCompressOptions>,
   depth: number
 ): unknown {
-  if (depth > opts.maxDepth) return '[profundidade máxima atingida]';
+  if (depth > opts.maxDepth) return t('[profundidade máxima atingida]', '[maximum depth reached]');
 
   if (value === null || value === undefined) return opts.removeNulls ? undefined : null;
 
@@ -29,7 +30,7 @@ function compressValue(
       .map((item) => compressValue(item, opts, depth + 1))
       .filter((item) => item !== undefined);
     if (value.length > opts.maxArrayItems) {
-      compressed.push(`[...+${value.length - opts.maxArrayItems} itens omitidos]`);
+      compressed.push(`[...+${value.length - opts.maxArrayItems} ${t('itens omitidos', 'items omitted')}]`);
     }
     return compressed;
   }
@@ -96,7 +97,7 @@ export function compressJson(
 export function formatJsonReport(r: JsonCompressResult): string {
   return (
     r.compressed +
-    `\n\n📋 JSON: ${r.originalLength.toLocaleString('pt-BR')} → ` +
-    `${r.compressedLength.toLocaleString('pt-BR')} chars (economizou ${r.savedPercent}%)`
+    `\n\n📋 JSON: ${formatNumber(r.originalLength)} → ` +
+    `${formatNumber(r.compressedLength)} chars (${t('economizou', 'saved')} ${r.savedPercent}%)`
   );
 }

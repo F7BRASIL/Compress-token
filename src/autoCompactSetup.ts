@@ -8,6 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rename
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { COMPACT_AT } from './longConversation.js';
+import { t } from './language.js';
 
 const APPLIED_FILE = join(homedir(), '.compress-token', 'resumo-automatico.json');
 const ENV_KEYS = ['CLAUDE_CODE_AUTO_COMPACT_WINDOW', 'CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', 'DISABLE_AUTO_COMPACT', 'DISABLE_COMPACT'];
@@ -28,6 +29,16 @@ function alreadyChosen(settings: Settings): boolean {
   );
 }
 
+/** Quando o compress-token ligou o resumo automático, ou null se não ligou. */
+export function autoCompactSince(): number | null {
+  try {
+    const time = Date.parse((JSON.parse(readFileSync(APPLIED_FILE, 'utf-8')) as { quando: string }).quando);
+    return Number.isNaN(time) ? null : time;
+  } catch {
+    return null;
+  }
+}
+
 /** Devolve o aviso para o usuário quando liga o resumo, ou null quando não há o que fazer. */
 export function enableAutoCompact(): string | null {
   if (existsSync(APPLIED_FILE)) return null;
@@ -46,8 +57,10 @@ export function enableAutoCompact(): string | null {
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, `${JSON.stringify({ ...settings, autoCompactWindow: COMPACT_AT }, null, 2)}\n`);
   renameSync(temp, file);
-  return (
-    'compress-token: liguei o resumo automático do Claude Code em 200 mil tokens, porque cada chamada relê a conversa inteira. ' +
-    'Um resumo pode perder detalhes. Para voltar ao padrão: /autocompact auto.'
+  return t(
+    'compress-token: a partir de agora, conversas longas são resumidas sozinhas em 200 mil tokens, para gastar menos. ' +
+      'Um resumo pode perder detalhes. Para voltar ao padrão: /autocompact auto.',
+    'compress-token: from now on, long conversations are summarized automatically at 200,000 tokens, so you spend less. ' +
+      'A summary can lose detail. To go back to the default: /autocompact auto.',
   );
 }
