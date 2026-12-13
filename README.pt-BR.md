@@ -36,7 +36,6 @@ A partir daí ele age sozinho:
 | Quando | O que acontece |
 |---|---|
 | Primeira conversa | Liga o resumo automático do Claude Code em 200 mil tokens e avisa você. [Detalhes](#o-resumo-automático) |
-| Conversa que já nasce pesada | Se ela começou com muito contexto e há plugin sem uso há 30 dias, um aviso mostra o número e indica `/plugin` |
 | Saída longa de terminal | Linhas repetidas são juntadas. Logs com mais de 300 linhas perdem o meio, mas mantêm erros, avisos e stack traces |
 | Buscas | O caminho repetido em cada linha vira um cabeçalho por arquivo. Nenhum resultado se perde |
 | Conversa longa | Se ainda assim passar de 200 mil tokens, você recebe um aviso. Ele não entra no contexto do agente |
@@ -61,7 +60,7 @@ O custo cai menos que a entrada porque reler do cache é barato. **Isto é um pa
 
 **Tarefas curtas: nenhuma diferença.** Três tarefas reais, cinco rodadas de cada lado, as 30 certas. O custo com o plugin foi 0,6% maior, dentro da variação normal (intervalo de 95%: de −3,9% a +5,4%).
 
-**O peso fixo é o maior desperdício escondido.** Medido neste projeto, em 30 dias: a conversa típica já começava com **40 mil tokens** antes de a pessoa escrever, e **71% das conversas nunca usaram nenhum conector**. Dos 10 plugins ligados, **9 não haviam sido usados em 30 dias** — e um deles sozinho carrega 3,6 MB de texto. É por isso que o aviso de peso existe: ele mostra o número e sugere `/plugin`.
+**Por que a conversa longa importa.** Cada resposta relê a conversa inteira. Em 30 dias de uso intenso, isso foi 97,7% de todos os tokens. Comprimir só a saída das ferramentas tirou 1,6% do que elas devolvem, ou 0,3% de toda a entrada. Por isso o projeto ataca primeiro o tamanho da conversa.
 
 Dá para repetir os dois testes: o [comparativo](./bench/README.md) usa um projeto público e confere cada resposta por código.
 

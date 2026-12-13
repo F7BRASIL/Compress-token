@@ -53,23 +53,6 @@ Custo com o plugin: +0,6%, com intervalo de 95% entre −3,9% e +5,4%. Ou seja, 
 
 São tarefas curtas, e nelas o Claude já evita saídas longas e não chegou a usar as ferramentas do servidor. Conversas longas, onde está a maior parte do gasto, têm um teste próprio, abaixo.
 
-## Onde o dinheiro realmente está
-
-Medido nos mesmos 30 dias do histórico local, antes de o aviso de peso existir:
-
-| O que | Valor |
-|---|---|
-| Contexto já na primeira chamada | mediana **40 mil tokens** (p75: 64k) |
-| Conversas que nunca usaram nenhum conector | **130 de 184 (71%)** |
-| Chamadas ao `compress-token` | **15** em 16.117 chamadas de ferramenta (0,09%) |
-| Plugins ligados sem uso em 30 dias | **9 de 10** |
-| Maior plugin | `rea-video`, 3.655 KB de texto em 77 arquivos |
-
-Isso é o que motivou o aviso de peso: comprimir saída de comando rende pouco perto de carregar 40 mil tokens parados em toda conversa.
-
-**Uma coisa que eu não fiz, de propósito:** consolidar as 11 ferramentas em uma. O cálculo mostrou que isso economizaria 0,29% da entrada, e o risco de quebrar o uso não compensa.
-
-
 ## Conversa longa
 
 ```bash
