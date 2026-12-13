@@ -100,6 +100,16 @@ test('barra de progresso fica só com o estado final', (t) => {
   assert.ok(!out.includes('baixando 5'));
 });
 
+test('log UTF-16 do PowerShell lido como UTF-8 não perde texto', (t) => {
+  const log = Buffer.from(numbered(200, (i) => `teste ${i} do banco passou`).replaceAll('\n', '\r\n'), 'utf16le').toString('utf8');
+  assert.equal(run(tempHome(t), terminal(log)), null);
+});
+
+test('progresso apagado com espaços mantém o último texto visível', (t) => {
+  const bar = numbered(400, (i) => `baixando ${i}`).replaceAll('\n', '\r') + '\r          \r\nfim';
+  assert.match(run(tempHome(t), terminal(bar)).updatedToolOutput.stdout, /^baixando 399$/m);
+});
+
 test('stderr repetido também é comprimido', (t) => {
   const stderr = numbered(300, () => 'npm warn deprecated pacote@1.0.0 use outro');
   const out = run(tempHome(t), terminal('ok', { stderr })).updatedToolOutput;
@@ -114,6 +124,14 @@ test('não mexe em saída curta, imagem ou consulta ao original guardado', (t) =
   assert.equal(run(home, terminal(log, { isImage: true })), null);
   const saved = originalPath(run(home, terminal(log)).updatedToolOutput.stdout);
   assert.equal(run(home, terminal(log, { command: `cat "${saved}"` })), null);
+});
+
+test('saída que o Claude Code já guardou em arquivo não é mexida', (t) => {
+  // Nesse caso o hook recebe o texto cortado e o agente vê só uma prévia.
+  const home = tempHome(t);
+  const log = numbered(300, (i) => `${time(i)} INFO ping`);
+  assert.equal(run(home, terminal(log, { persistedOutputPath: '/tmp/x.txt', persistedOutputSize: 141017 })), null);
+  assert.equal(fs.existsSync(path.join(home, '.compress-token-stats.json')), false);
 });
 
 test('COMPRESS_TOKEN_AUTO=off desliga a compressão', (t) => {

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CLAUDE_STATE, HOME, SERVER_PATH, readJson, updateJson } from './lib.mjs';
+import { CLAUDE_SETTINGS, CLAUDE_STATE, HOME, SERVER_PATH, pluginEnabled, readJson, updateJson } from './lib.mjs';
 
 const NAME = 'compress-token';
 const SERVER = { type: 'stdio', command: 'node', args: [SERVER_PATH] };
@@ -18,6 +18,7 @@ function runClaude(command) {
 }
 
 function installClaudeCode() {
+  if (pluginEnabled(readJson(CLAUDE_SETTINGS))) return '✓ Claude Code: o plugin já traz o servidor';
   const current = readJson(CLAUDE_STATE).mcpServers?.[NAME];
   if (current?.command === 'node' && current.args?.[0] === SERVER_PATH) return '✓ Claude Code: já configurado';
   if (current && runClaude(`claude mcp remove --scope user ${NAME}`).status !== 0) {

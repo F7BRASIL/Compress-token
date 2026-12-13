@@ -27,6 +27,7 @@ interface HookPayload {
     stdout?: string;
     stderr?: string;
     isImage?: boolean;
+    persistedOutputPath?: string;
     file?: { content?: string; numLines?: number; totalLines?: number };
   };
 }
@@ -39,6 +40,8 @@ function handleTerminal(payload: HookPayload): void {
   if (/^(off|0|false)$/i.test(process.env.COMPRESS_TOKEN_AUTO ?? '')) return;
   const response = payload.tool_response;
   if (!response || response.isImage) return;
+  // Saída enorme: o Claude Code já guardou em arquivo e mostra só uma prévia. Aqui ela chega cortada.
+  if (response.persistedOutputPath) return;
   // O agente está consultando um original guardado: precisa vir inteiro.
   if (/\.compress-token[\\/]outputs/.test(payload.tool_input?.command ?? '')) return;
 

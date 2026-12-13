@@ -36,10 +36,10 @@ function isLogLine(line: string): boolean {
   return repeatKey(line) !== line && LOG_LINE.test(withoutTime(line));
 }
 
-/** Barra de progresso reescreve a mesma linha com \r; só o último estado importa. */
+/** Barra de progresso reescreve a mesma linha com \r; só o último estado com texto visível importa. */
 function lastProgressState(line: string): string {
-  const body = line.replace(/\r+$/, '');
-  return body.slice(body.lastIndexOf('\r') + 1);
+  if (!line.includes('\r')) return line;
+  return line.split('\r').filter((part) => /[^\s\p{Cc}]/u.test(part)).at(-1) ?? '';
 }
 
 /** Corta o meio de um log longo, mantendo início, fim e as linhas de problema com suas continuações. */

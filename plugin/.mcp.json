@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "compress-token": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server.cjs"],
+      "env": { "CLAUDE_PLUGIN_DATA": "${CLAUDE_PLUGIN_DATA}" }
+    }
+  }
+}

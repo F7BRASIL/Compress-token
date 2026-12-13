@@ -12,28 +12,45 @@ Desenvolvido pela [F7 Brasil](https://github.com/f7brasil) — funciona nativame
 
 ---
 
-## 🤖 Para agentes de IA — instalação com um comando
+## Instalação
 
-> Quando o usuário pedir para instalar o Compress-token, execute **exatamente este comando**:
+### Claude Code (recomendado)
+
+```
+/plugin install compress-token --marketplace F7BRASIL/Compress-token
+```
+
+O plugin traz o servidor MCP, a compressão automática de terminal e a skill. Não altera seus arquivos de configuração à mão nem depende de `npm install`. Para remover: `/plugin uninstall compress-token`.
+
+Em versões do Claude Code anteriores à 2.1.275, use dois comandos:
+
+```
+/plugin marketplace add F7BRASIL/Compress-token
+/plugin install compress-token@f7brasil
+```
+
+### Cursor, VS Code e Windsurf
 
 ```bash
 npm install -g compress-token
 ```
 
-**Isso é tudo.** O instalador configura automaticamente:
+O instalador registra o servidor nos editores que encontrar e, se não houver o plugin, também no Claude Code. Arquivos que ele não consegue ler (por exemplo, com comentários) ficam como estão, e ele mostra o que adicionar. Antes de alterar um arquivo, guarda uma cópia em `<arquivo>.compress-token.bak`. Se o seu npm bloquear scripts de instalação, rode `compress-token-setup`.
 
-- o **servidor MCP** em todos os clientes com IA encontrados (Claude Code, Cursor, VS Code, Windsurf);
-- os **hooks automáticos** do Claude Code em `~/.claude/settings.json` (nudges em pastes grandes, output grande de Read/Bash/Grep, e relatório de economia ao fim da sessão).
+### A partir do repositório clonado
 
-Avise o usuário para reiniciar o editor após a instalação — a partir daí o servidor inicia automaticamente em toda sessão. Não é necessário editar nenhum arquivo de configuração manualmente.
+```bash
+npm install
+npm run setup
+```
 
-Pra desinstalar só os hooks (mantendo o MCP): `npm run uninstall-hooks` dentro do repo, ou chamar `scripts/uninstall-hooks.mjs` direto.
+`npm install` sozinho não altera nada fora da pasta. Reinicie o editor depois de configurar.
 
 ---
 
 ## O que é
 
-Compress-token é um servidor MCP (Model Context Protocol) que expõe ferramentas para agentes de IA reduzirem drasticamente o consumo de tokens ao lidar com arquivos grandes, logs extensos e históricos longos de conversa — mais hooks automáticos que lembram o agente de usar as ferramentas sem o usuário precisar pedir.
+Compress-token é um servidor MCP (Model Context Protocol) que expõe ferramentas para agentes de IA reduzirem drasticamente o consumo de tokens ao lidar com arquivos grandes, logs extensos e históricos longos de conversa — mais um hook que comprime saídas longas de terminal sem ninguém pedir.
 
 | Ferramenta | Descrição |
 |---|---|
@@ -89,17 +106,24 @@ Gera `~/.compress-token-dashboard.html` — página estática auto-contida com:
 
 ---
 
-## Hooks automáticos (v1.2.0)
-
-Instalados em `~/.claude/settings.json` pelo postinstall:
+## Compressão automática no Claude Code
 
 | Evento | Comportamento |
 |---|---|
-| `UserPromptSubmit` | Detecta `<pasted_content>` acima de ~5 k caracteres e sugere ao agente usar `compress_context`/`compress_csv`/`compress_json`/`compress_stacktrace`. |
-| `PostToolUse` (Read/Bash/Grep) | Se o output do tool passa de ~3 k caracteres, sugere `smart_read` (modo outline/slice) ou `compress_context` na próxima. |
-| `Stop` | Imprime o relatório de economia acumulada da sessão ao fim de cada turno. |
+| `Bash` e `PowerShell` | Saídas acima de 4 mil caracteres chegam comprimidas ao agente quando a economia passa de 20%. |
+| `Read` | O conteúdo nunca muda. Em arquivo grande lido inteiro, sugere `smart_read`. |
 
-Os hooks nunca bloqueiam nem modificam operações — apenas injetam contexto adicional. Falham silenciosamente se algo der errado, pra não derrubar a sessão.
+O que a compressão faz:
+
+- junta linhas repetidas, ignorando só o horário;
+- remove cores e estados intermediários de barras de progresso;
+- em logs com mais de 300 linhas, omite o meio e mantém início, fim, erros, avisos e stack traces.
+
+Código, tabelas, CSV e listas de ids passam intactos. Comandos que falham e saídas acima de 30 mil caracteres, que o próprio Claude Code já guarda em arquivo, também não são alterados.
+
+**Original:** fica em `~/.compress-token/outputs`, só na sua máquina, e é apagado depois de um dia, na compressão seguinte. Ele pode conter o mesmo que seus comandos mostram, inclusive segredos.
+
+**Desligar:** defina `COMPRESS_TOKEN_AUTO=off`. Para remover os hooks instalados pelo npm, rode `npm run uninstall-hooks` na pasta do pacote.
 
 ---
 
@@ -128,19 +152,18 @@ Pré-requisito: **Node.js >= 18** instalado (`node --version`). O `npx` já vem 
 
 As estatísticas acumuladas são salvas em `~/.compress-token-stats.json` (pasta home do usuário em qualquer sistema operacional).
 
-## Reconfigurar (se necessário)
+## Desenvolvimento
 
 ```bash
-npm install -g compress-token
+npm test               # compila e roda os testes
+npm run build:plugin   # atualiza plugin/ depois de mudar src/ ou SKILL.md; faça commit do resultado
 ```
-
-Rodar de novo reaplica a configuração em todos os editores detectados.
 
 ---
 
 ## Dados persistidos
 
-As estatísticas acumuladas ficam em `~/.compress-token-stats.json` (pasta home do usuário em qualquer SO). O arquivo não contém nenhum dado sensível — apenas contadores de tokens e percentuais de economia.
+As estatísticas acumuladas ficam em `~/.compress-token-stats.json` (pasta home do usuário em qualquer SO). Esse arquivo só tem contadores de tokens. As saídas originais de terminal ficam à parte, como explicado em "Compressão automática no Claude Code".
 
 ---
 

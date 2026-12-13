@@ -13,6 +13,7 @@
   "main": "./build/index.js",
   "scripts": {
     "build": "tsc",
+    "build:plugin": "node scripts/build-plugin.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepare": "npm run build",
     "dev": "tsc --watch",
@@ -43,6 +44,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.5.0"
   },
   "engines": {

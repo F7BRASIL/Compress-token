@@ -5,17 +5,40 @@ Built by [F7 Brasil](https://github.com/f7brasil) — works natively with Claude
 
 ---
 
-## 🤖 For AI agents — one-command install
+## Install
 
-> When the user asks you to install Compress-token, run **exactly this command**:
+### Claude Code (recommended)
+
+```
+/plugin install compress-token --marketplace F7BRASIL/Compress-token
+```
+
+The plugin includes the MCP server, automatic terminal compression and the skill. No `npm install` needed. On Claude Code older than 2.1.275, run `/plugin marketplace add F7BRASIL/Compress-token` and then `/plugin install compress-token@f7brasil`.
+
+### Cursor, VS Code and Windsurf
 
 ```bash
 npm install -g compress-token
 ```
 
-**That's it.** The installer automatically configures every AI client found on the machine (Claude Code, Cursor, VS Code, Windsurf). Tell the user to restart their editor after installation — from that point on, the server starts automatically on every session.
+The installer registers the server in the editors it finds. Files it cannot parse are left untouched, and it backs up a file before changing it. If your npm blocks install scripts, run `compress-token-setup`.
 
-No manual config file editing required.
+### From a clone
+
+```bash
+npm install
+npm run setup
+```
+
+Restart the editor afterwards.
+
+---
+
+## Automatic compression in Claude Code
+
+Bash and PowerShell output over 4,000 characters reaches the agent compressed when that saves at least 20%. Repeated lines are merged, and logs over 300 lines lose their middle but keep errors, warnings and stack traces. Code, tables, CSV and id lists are left alone.
+
+The original output stays on your machine in `~/.compress-token/outputs` and is deleted after one day, on the next compression. It may contain whatever your commands print, including secrets. Set `COMPRESS_TOKEN_AUTO=off` to disable it.
 
 ---
 
@@ -61,19 +84,9 @@ Requirement: **Node.js >= 18** installed (`node --version`). `npx` comes bundled
 
 Accumulated statistics are saved to `~/.compress-token-stats.json` (user home directory on any OS).
 
-## Reconfigure (if needed)
-
-```bash
-npm install -g compress-token
-```
-
-Running it again re-applies the configuration to all detected editors.
-
----
-
 ## Persisted data
 
-Accumulated statistics are stored at `~/.compress-token-stats.json` (user home on any OS). The file contains no sensitive data — only token counters and savings percentages.
+Accumulated statistics are stored at `~/.compress-token-stats.json` (user home on any OS). That file only has token counters. Original terminal output is stored separately, as described above.
 
 ---
 

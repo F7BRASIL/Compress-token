@@ -1,13 +1,21 @@
 import { existsSync, statSync } from 'fs';
+import { createRequire } from 'module';
 import { dirname, extname, basename, join } from 'path';
 
 // sharp is a native module — import dynamically to give a clear error if not installed
-async function getSharp() {
+async function getSharp(): Promise<typeof import('sharp').default> {
   try {
     const mod = await import('sharp');
     return mod.default;
   } catch {
-    throw new Error('Dependência "sharp" não encontrada. Execute: npm install sharp');
+    // O plugin do Claude Code não traz o sharp; ele pode ficar na pasta de dados do plugin.
+    const dataDir = process.env.CLAUDE_PLUGIN_DATA;
+    if (!dataDir) throw new Error('Dependência "sharp" não encontrada. Execute: npm install sharp');
+    try {
+      return createRequire(join(dataDir, 'package.json'))('sharp');
+    } catch {
+      throw new Error(`Dependência "sharp" não encontrada. Execute: npm install --prefix "${dataDir}" sharp`);
+    }
   }
 }
 

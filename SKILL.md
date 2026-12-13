@@ -1,33 +1,35 @@
-# Compress-token — Skill para Agentes de IA
+---
+name: compress-token
+description: Regras para economizar tokens com o servidor MCP compress-token. Use ao ler arquivos grandes (smart_read) ou ao trabalhar com CSVs, JSONs, imagens e respostas que se repetem.
+---
 
-## Regras de Uso
+# Compress-token
 
-Sempre que você precisar ler um arquivo com mais de 100 linhas, use `smart_read` em vez de ferramentas
-nativas de leitura. Prefira o modo `outline` para uma visão geral inicial e `slice` para seções específicas.
+## Leitura de arquivos
 
-Sempre que você receber logs de erro, histórico de conversa longo, saída de terminal extensa ou trechos
-grandes de código para analisar, passe-os por `compress_context` antes de processar. Isso reduz tokens
-de entrada e melhora o foco.
+- Em arquivo com mais de 100 linhas, comece por `smart_read` em modo `outline` e leia só o trecho necessário com `slice`.
+- Antes de editar, leia o trecho com a ferramenta nativa: o modo `full` remove comentários e não serve de base para edição.
 
-Mantenha suas respostas diretas: não repita informações que já estão no contexto, não reformule o que
-o usuário acabou de dizer, não adicione disclaimers desnecessários.
+## Saída de terminal
 
-Ao final de tarefas longas, chame `token_savings_report` para informar ao usuário quantos tokens foram
-economizados naquela sessão.
+- Saídas longas de Bash e PowerShell já chegam comprimidas. Não as passe por `compress_context`.
+- Se faltar um detalhe, o aviso `[compress-token: ...]` traz o caminho do original. Busque nele só o que precisa.
 
-Quando o usuário fizer uma pergunta que **PODE já ter sido respondida antes** (preços de bancos, FAQ
-operacional, status de serviços externos, rotinas idempotentes), chame `cache_get` ANTES de buscar/calcular.
-Se hit (similaridade ≥ threshold), responda com o cacheado. Se miss, compute e feche com `cache_set`
-passando `tags` que ajudem o próximo lookup (ex.: `["banco:itau","produto:cdc"]`).
+## Texto que já está na conversa
 
-## Resumo das Ferramentas
+Reenviar esse texto para uma ferramenta de compressão gasta mais tokens, não menos. Use `compress_context`,
+`compress_stacktrace`, `compress_csv` e `compress_json` só quando o resultado menor for ser reaproveitado,
+por exemplo em um arquivo ou em outro agente.
+
+## Perguntas que se repetem
+
+Se a pergunta pode já ter sido respondida (FAQ, rotinas sem efeito colateral), chame `cache_get` antes de buscar.
+Se não achar, responda e grave com `cache_set`, com `tags` que ajudem a próxima busca. Não use o cache para dados
+que mudam, como preços e status de serviços, sem conferir a fonte.
+
+## Outras ferramentas
 
 | Ferramenta | Quando usar |
 |---|---|
-| `smart_read` | Ler qualquer arquivo — cache automático, sem re-leituras |
-| `compress_context` | Logs, saídas de terminal, histórico de conversa extenso |
-| `compress_stacktrace` / `compress_csv` / `compress_json` / `compress_image` | Pelo tipo do conteúdo |
-| `cache_get` / `cache_set` | Pergunta repetível — tenta cache primeiro, grava depois |
-| `cache_report` | Relatório do cache semântico |
-| `session_budget` | Estima uso do contexto; `autoCompress=true` comprime proativamente |
-| `token_savings_report` | Relatório de economia acumulada |
+| `compress_image` | Reduzir uma imagem antes de lê-la |
+| `token_savings_report` | Quando o usuário pedir o relatório de economia |
