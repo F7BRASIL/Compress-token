@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { readFileSync, statSync, existsSync } from 'fs';
 import { compress } from './compressor.js';
 import { estimateTokens } from './metrics.js';
+import { buildOutline } from './outline.js';
 
 interface CacheEntry {
   hash: string;
@@ -22,43 +23,6 @@ function readFile(filePath: string): string {
 
 function countLines(content: string): number {
   return content.split('\n').length;
-}
-
-// Extract structural outline: functions, classes, interfaces, methods, markdown headers
-function extractOutline(content: string): string {
-  const lines = content.split('\n');
-  const outline: string[] = [];
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trimStart();
-
-    const isStructural =
-      // Markdown headings
-      /^#{1,6}\s/.test(trimmed) ||
-      // TypeScript/JS: function declarations, arrow functions assigned to const/let
-      /^(export\s+)?(async\s+)?function\s+\w+/.test(trimmed) ||
-      /^(export\s+)?(const|let)\s+\w+\s*=\s*(async\s+)?\(/.test(trimmed) ||
-      /^(export\s+)?(const|let)\s+\w+\s*=\s*(async\s+)?function/.test(trimmed) ||
-      // Classes and interfaces
-      /^(export\s+)?(abstract\s+)?class\s+\w+/.test(trimmed) ||
-      /^(export\s+)?interface\s+\w+/.test(trimmed) ||
-      /^(export\s+)?type\s+\w+\s*=/.test(trimmed) ||
-      /^(export\s+)?enum\s+\w+/.test(trimmed) ||
-      // Class methods (indented, public/private/protected or plain)
-      /^\s*(public|private|protected|static|async)(\s+(public|private|protected|static|async))*\s+\w+\s*\(/.test(line) ||
-      // Python def / class
-      /^(async\s+)?def\s+\w+/.test(trimmed) ||
-      /^class\s+\w+/.test(trimmed);
-
-    if (isStructural) {
-      outline.push(`${i + 1}: ${line.trimEnd()}`);
-    }
-  }
-
-  return outline.length > 0
-    ? `[OUTLINE — ${outline.length} símbolos de ${lines.length} linhas]\n` + outline.join('\n')
-    : `[OUTLINE vazio — arquivo com ${lines.length} linhas sem símbolos estruturais detectados]`;
 }
 
 export type ReadMode = 'full' | 'outline' | 'slice';
@@ -88,12 +52,11 @@ export function smartRead(
     return { content: msg, fromCache: true, savedTokens: originalTokens, mode };
   }
 
-  fileCache.set(filePath, { hash, readAt: Date.now(), lineCount });
-
   if (mode === 'outline') {
-    const outline = extractOutline(raw);
-    const savedTokens = Math.max(0, estimateTokens(raw) - estimateTokens(outline));
-    return { content: outline, fromCache: false, savedTokens, mode };
+    const { text, complete } = buildOutline(raw, filePath);
+    // Outline que esconde a maior parte do arquivo obriga a ler o resto: não é economia.
+    const savedTokens = complete ? Math.max(0, estimateTokens(raw) - estimateTokens(text)) : 0;
+    return { content: text, fromCache: false, savedTokens, mode };
   }
 
   if (mode === 'slice') {
@@ -112,6 +75,8 @@ export function smartRead(
   }
 
   // full mode — compress the content
+  // Só a leitura completa entra no cache: outline e slice não entregam o arquivo inteiro.
+  fileCache.set(filePath, { hash, readAt: Date.now(), lineCount });
   const compressed = compress(raw, 'auto');
   const savedTokens = Math.max(0, estimateTokens(raw) - estimateTokens(compressed));
   return { content: compressed, fromCache: false, savedTokens, mode };
