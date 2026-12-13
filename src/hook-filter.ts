@@ -14,7 +14,8 @@
 import { readFileSync } from 'fs';
 import { enableAutoCompact } from './autoCompactSetup.js';
 import { autoCompress, type ToolResponse } from './autoCompress.js';
-import { longConversationNotice } from './longConversation.js';
+import { fixedCostNotice } from './fixedCost.js';
+import { currentContext, longConversationNotice } from './longConversation.js';
 import { estimateTokens, recordSaved } from './metrics.js';
 import { saveOriginal } from './outputStore.js';
 import { t } from './language.js';
@@ -78,11 +79,21 @@ function handleStop(payload: HookPayload): void {
   notify(longConversationNotice(payload.session_id, payload.transcript_path));
 }
 
+/** Na abertura da conversa: liga o resumo automático e avisa se ela já nasceu pesada. */
+function handleStart(payload: HookPayload): void {
+  const parts = [enableAutoCompact()];
+  if (payload.session_id && payload.transcript_path) {
+    const context = currentContext(payload.transcript_path);
+    parts.push(fixedCostNotice(payload.session_id, context));
+  }
+  notify(parts.filter((p): p is string => p !== null).join('\n') || null);
+}
+
 try {
   const payload = JSON.parse(readFileSync(0, 'utf-8')) as HookPayload;
   if (/^(off|0|false)$/i.test(process.env.COMPRESS_TOKEN_AUTO ?? '')) {
     /* desligado pelo usuário */
-  } else if (payload.hook_event_name === 'SessionStart') notify(enableAutoCompact());
+  } else if (payload.hook_event_name === 'SessionStart') handleStart(payload);
   else if (payload.hook_event_name === 'Stop') handleStop(payload);
   else if (payload.hook_event_name === 'PostToolUse') {
     const tool = payload.tool_name ?? '';

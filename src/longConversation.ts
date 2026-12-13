@@ -33,14 +33,18 @@ function readTail(file: string): string {
 }
 
 /** Tokens de entrada da última chamada da conversa principal. */
-function currentContext(transcript: string): number {
+export function currentContext(transcript: string): number {
   for (const line of readTail(transcript).split('\n').reverse()) {
     if (!line.includes('"usage"')) continue;
     try {
       const row = JSON.parse(line) as Row;
       const usage = row.message?.usage;
       if (row.type !== 'assistant' || row.isSidechain || !usage || row.message?.model === '<synthetic>') continue;
-      return (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+      const size = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+      // Linha com usage zerado (chamada de ferramenta sem contagem) não é o tamanho da conversa:
+      // parar nela faria o aviso de conversa longa nunca disparar.
+      if (size === 0) continue;
+      return size;
     } catch {
       /* linha cortada no começo do trecho ou ainda sendo gravada */
     }
