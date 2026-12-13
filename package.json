@@ -1,6 +1,6 @@
 {
   "name": "compress-token",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "mcpName": "io.github.F7BRASIL/compress-token",
   "description": "See where your AI coding tokens go, then cut the waste automatically.",
   "type": "module",
