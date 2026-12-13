@@ -148,9 +148,9 @@ function claude(cwd, prompt, withTool) {
 
       const tools = {};
       for (const r of rows) for (const b of r.type === 'assistant' ? r.message.content : []) if (b.type === 'tool_use') tools[b.name] = (tools[b.name] ?? 0) + 1;
-      if (withTool && !Object.keys(tools).some((t) => t.startsWith('mcp__'))) {
-        return resolve({ erro: 'o servidor do compress-token não foi usado (plugin não carregou?)' });
-      }
+      // Confere se o plugin carregou. Não usar as ferramentas é um resultado válido, e não pode ser descartado.
+      const loaded = JSON.stringify(rows.find((r) => r.subtype === 'init')?.plugins ?? []).includes('compress-token');
+      if (loaded !== withTool) return resolve({ erro: `plugin ${loaded ? 'carregado no lado sem' : 'não carregado no lado com'} compress-token` });
       const u = end.usage ?? {};
       resolve({
         custoUsd: end.total_cost_usd ?? null,

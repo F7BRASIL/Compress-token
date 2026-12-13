@@ -34,25 +34,16 @@ export interface ImageCompressResult {
   savedPercent: number;
   originalDimensions: { width: number; height: number };
   finalDimensions: { width: number; height: number };
-  // Tokens de visão estimados (modelo Claude: tiles 512x512 ~1600 tokens cada)
+  // Tokens de visão estimados
   estimatedOriginalTokens: number;
   estimatedCompressedTokens: number;
   estimatedSavedTokens: number;
 }
 
+/** A API reduz a imagem para caber em 1568 px e cobra cerca de largura × altura / 750. */
 function estimateVisionTokens(width: number, height: number): number {
-  // Claude resize: encaixa em 1568x1568 mantendo proporção
-  const maxDim = 1568;
-  let w = width;
-  let h = height;
-  if (w > maxDim || h > maxDim) {
-    const ratio = Math.min(maxDim / w, maxDim / h);
-    w = Math.round(w * ratio);
-    h = Math.round(h * ratio);
-  }
-  const tilesX = Math.ceil(w / 512);
-  const tilesY = Math.ceil(h / 512);
-  return tilesX * tilesY * 1600;
+  const ratio = Math.min(1, 1568 / Math.max(width, height, 1));
+  return Math.ceil((width * ratio * height * ratio) / 750);
 }
 
 function resolveOutputPath(inputPath: string, outputPath?: string): string {
