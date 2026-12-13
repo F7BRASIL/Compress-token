@@ -1,119 +1,61 @@
 #!/usr/bin/env node
 /**
- * Auto-configura compress-token como servidor MCP em todos os clientes instalados.
- * Roda automaticamente via postinstall ao fazer: npm install -g compress-token
+ * Registra o servidor MCP compress-token nos clientes instalados: Claude Code, Cursor, VS Code e Windsurf.
+ * Nunca regrava um arquivo que não conseguiu ler e guarda backup do que altera (ver lib.mjs).
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { CLAUDE_STATE, HOME, SERVER_PATH, readJson, updateJson } from './lib.mjs';
 
-const HOME = os.homedir();
-const IS_WIN = process.platform === 'win32';
+const NAME = 'compress-token';
+const SERVER = { type: 'stdio', command: 'node', args: [SERVER_PATH] };
+const MANUAL = `claude mcp add --scope user ${NAME} -- node "${SERVER_PATH}"`;
 
-// Resolve o caminho do binário instalado
-function getBinPath() {
-  // Se instalado globalmente via npm, o binário fica no PATH
-  // Usamos o caminho absoluto do próprio arquivo para derivar o build
-  const scriptDir = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-  const buildPath = path.resolve(scriptDir, '..', 'build', 'index.js');
-  return buildPath;
+/** O Claude Code regrava o próprio arquivo o tempo todo, então o registro passa pela CLI dele. */
+function runClaude(command) {
+  return spawnSync(command, { shell: true, encoding: 'utf8', timeout: 30_000 });
 }
 
-function mergeJson(filePath, updater) {
-  let obj = {};
+function installClaudeCode() {
+  const current = readJson(CLAUDE_STATE).mcpServers?.[NAME];
+  if (current?.command === 'node' && current.args?.[0] === SERVER_PATH) return '✓ Claude Code: já configurado';
+  if (current && runClaude(`claude mcp remove --scope user ${NAME}`).status !== 0) {
+    return `✗ Claude Code: não consegui trocar o registro antigo. Rode: claude mcp remove --scope user ${NAME} e depois ${MANUAL}`;
+  }
+  return runClaude(MANUAL).status === 0 ? '✓ Claude Code: configurado' : `✗ Claude Code: não configurado. Com ele instalado, rode: ${MANUAL}`;
+}
+
+function vscodeUserDir() {
+  if (process.platform === 'win32') return path.join(HOME, 'AppData', 'Roaming', 'Code', 'User');
+  if (process.platform === 'darwin') return path.join(HOME, 'Library', 'Application Support', 'Code', 'User');
+  return path.join(HOME, '.config', 'Code', 'User');
+}
+
+const EDITORS = [
+  { label: 'Cursor', installed: path.join(HOME, '.cursor'), file: path.join(HOME, '.cursor', 'mcp.json'), key: 'mcpServers' },
+  { label: 'VS Code', installed: vscodeUserDir(), file: path.join(vscodeUserDir(), 'mcp.json'), key: 'servers' },
+  { label: 'Windsurf', installed: path.join(HOME, '.codeium'), file: path.join(HOME, '.codeium', 'windsurf', 'mcp_config.json'), key: 'mcpServers' },
+];
+
+function installEditor({ label, file, key }) {
   try {
-    if (fs.existsSync(filePath)) {
-      obj = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    }
-  } catch {}
-  updater(obj);
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(obj, null, 2) + '\n', 'utf8');
-}
-
-function addServer(obj, binPath) {
-  if (!obj.mcpServers) obj.mcpServers = {};
-  obj.mcpServers['compress-token'] = {
-    command: 'node',
-    args: [binPath],
-    type: 'stdio',
-  };
-}
-
-const binPath = getBinPath();
-const results = [];
-
-// ── Claude Code ────────────────────────────────────────────────────────────
-{
-  const p = path.join(HOME, '.claude', 'mcp.json');
-  try {
-    mergeJson(p, (o) => addServer(o, binPath));
-    results.push('✓ Claude Code  → ' + p);
-  } catch (e) {
-    results.push('✗ Claude Code  → ' + e.message);
+    updateJson(file, (o) => {
+      (o[key] ??= {})[NAME] = SERVER;
+    });
+    return `✓ ${label}: ${file}`;
+  } catch (err) {
+    return `✗ ${label}: ${file} não alterado (${err.message}). Adicione em "${key}": "${NAME}": ${JSON.stringify(SERVER)}`;
   }
 }
 
-// ── Cursor ─────────────────────────────────────────────────────────────────
-{
-  const candidates = IS_WIN
-    ? [path.join(HOME, '.cursor', 'mcp.json')]
-    : [path.join(HOME, '.cursor', 'mcp.json')];
-  for (const p of candidates) {
-    try {
-      mergeJson(p, (o) => addServer(o, binPath));
-      results.push('✓ Cursor       → ' + p);
-      break;
-    } catch (e) {
-      results.push('✗ Cursor       → ' + e.message);
-    }
-  }
+let claudeResult;
+try {
+  claudeResult = installClaudeCode();
+} catch (err) {
+  claudeResult = `✗ Claude Code: ${err.message}. Rode: ${MANUAL}`;
 }
 
-// ── VS Code (MCP via settings) ─────────────────────────────────────────────
-{
-  const vscodeConfig = IS_WIN
-    ? path.join(HOME, 'AppData', 'Roaming', 'Code', 'User', 'settings.json')
-    : process.platform === 'darwin'
-    ? path.join(HOME, 'Library', 'Application Support', 'Code', 'User', 'settings.json')
-    : path.join(HOME, '.config', 'Code', 'User', 'settings.json');
-
-  if (fs.existsSync(path.dirname(vscodeConfig))) {
-    try {
-      mergeJson(vscodeConfig, (o) => {
-        if (!o.mcp) o.mcp = {};
-        if (!o.mcp.servers) o.mcp.servers = {};
-        o.mcp.servers['compress-token'] = {
-          command: 'node',
-          args: [binPath],
-          type: 'stdio',
-        };
-      });
-      results.push('✓ VS Code      → ' + vscodeConfig);
-    } catch (e) {
-      results.push('✗ VS Code      → ' + e.message);
-    }
-  }
-}
-
-// ── Windsurf ───────────────────────────────────────────────────────────────
-{
-  const p = IS_WIN
-    ? path.join(HOME, '.codeium', 'windsurf', 'mcp_config.json')
-    : path.join(HOME, '.codeium', 'windsurf', 'mcp_config.json');
-
-  if (fs.existsSync(path.dirname(p)) || fs.existsSync(path.join(HOME, '.codeium'))) {
-    try {
-      mergeJson(p, (o) => addServer(o, binPath));
-      results.push('✓ Windsurf     → ' + p);
-    } catch (e) {
-      results.push('✗ Windsurf     → ' + e.message);
-    }
-  }
-}
-
-// ── Resultado ──────────────────────────────────────────────────────────────
-console.log('\n🗜  compress-token MCP — configuração automática\n');
-results.forEach((r) => console.log('  ' + r));
-console.log('\n  Binário: ' + binPath);
-console.log('  Reinicie os editores para ativar o servidor.\n');
+console.log('\ncompress-token: configuração do servidor MCP\n');
+for (const line of [claudeResult, ...EDITORS.filter((e) => fs.existsSync(e.installed)).map(installEditor)]) console.log('  ' + line);
+console.log('\n  Reinicie os editores para ativar.\n');

@@ -1,20 +1,23 @@
 {
   "name": "compress-token",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "mcpName": "io.github.F7BRASIL/compress-token",
   "description": "Servidor MCP para economia de tokens em agentes de IA — F7 Brasil",
   "type": "module",
   "bin": {
     "compress-token": "./build/index.js",
     "compress-token-hook-filter": "./build/hook-filter.js",
-    "compress-token-dashboard": "./build/dashboard.js"
+    "compress-token-dashboard": "./build/dashboard.js",
+    "compress-token-setup": "./scripts/setup.mjs"
   },
   "main": "./build/index.js",
   "scripts": {
     "build": "tsc",
+    "test": "npm run build && node --test tests/*.test.mjs",
     "prepare": "npm run build",
     "dev": "tsc --watch",
-    "postinstall": "node scripts/install-mcp.mjs && node scripts/install-hooks.mjs",
+    "setup": "npm run build && node scripts/setup.mjs",
+    "postinstall": "node scripts/postinstall.mjs",
     "uninstall-hooks": "node scripts/uninstall-hooks.mjs",
     "dashboard": "node build/dashboard.js"
   },
