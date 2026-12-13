@@ -157,6 +157,8 @@ Código, tabelas, CSV e listas de ids não perdem nenhuma linha. Comandos que fa
 
 O `outline` ajuda quando basta a estrutura ou um trecho. Se depois o arquivo inteiro for lido, não há economia. Em CSV, JSON, logs e imagens, o ganho depende do arquivo.
 
+**Em tarefas curtas, não há diferença de custo.** Rodamos três tarefas reais, cinco vezes com e cinco sem o plugin, no Claude Sonnet 5.5. Todas as 30 execuções acertaram, e o custo com o plugin foi 0,6% maior, dentro da variação normal (intervalo de 95%: de −3,9% a +5,4%). Dá para repetir com o [teste do repositório](./bench/README.md).
+
 **O que mais pesa é o tamanho da conversa.** Nesse mesmo uso, 97,7% dos tokens eram a conversa sendo relida do cache a cada chamada. Abrir uma conversa nova para cada assunto e desligar plugins que você não usa reduz mais do que qualquer compressão. O próprio Claude Code também resume a conversa sozinho no tamanho que você escolher: `/autocompact 200k`. Simulando isso nesse histórico, a entrada cairia cerca de 38%. É uma estimativa, e cada resumo pode perder detalhes. O [diagnóstico](#diagnóstico-para-onde-vão-seus-tokens) mostra os seus números.
 
 Contagens de ferramentas são estimativas de 4 caracteres por token; as de entrada e saída vêm da API.

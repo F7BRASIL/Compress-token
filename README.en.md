@@ -89,6 +89,8 @@ The tool list takes about 830 tokens in clients that load all of it.
 
 `outline` helps when the structure or one section is enough. If the whole file is read afterwards, nothing is saved. For CSV, JSON, logs and images the gain depends on the file.
 
+**On short tasks, cost does not change.** We ran three real tasks five times with and five times without the plugin, on Claude Sonnet 5.5. All 30 runs got the right answer, and cost with the plugin was 0.6% higher, within normal variation (95% interval: −3.9% to +5.4%). You can repeat it with the [benchmark in the repository](./bench/README.md) (in Portuguese).
+
 **Conversation length matters most.** In that same usage, 97.7% of tokens were the conversation being re-read from cache on every call. Starting a new conversation for each subject and turning off plugins you do not use saves more than any compression. Claude Code can also compact the conversation on its own at the size you choose: `/autocompact 200k`. Simulated on this history, input would drop by about 38%. That is an estimate, and each summary can lose detail. The [diagnostic](#diagnostic-where-your-tokens-go) shows your own numbers.
 
 Tool counts are estimates at 4 characters per token; input and output counts come from the API.

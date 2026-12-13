@@ -36,6 +36,21 @@ Projeto público e fixo: [commander.js v14.0.0](https://github.com/tj/commander.
 
 O programa **para e avisa**, sem gravar resultado. Não insista: rodada bloqueada por cota (HTTP 429) vem com `is_error: true` e custo zero, e tratá-la como medição produziria "0 acertos" falso — o defeito que existia na primeira versão deste teste.
 
-## Resultados
+## Resultado de 13/12/2026
 
-Ficam em `bench/resultados/`, um JSON por execução, com `-parcial` no nome quando alguma rodada foi interrompida. Números só vão para o README depois de uma execução completa e com todos os acertos conferidos.
+Claude Sonnet 5.5, cinco rodadas de cada lado, 30 execuções. Médias por execução:
+
+| Tarefa | Lado | Acertos | Custo (US$) | Chamadas | Entrada (tokens) | Saída (tokens) |
+|---|---|---|---|---|---|---|
+| `corrigir` | sem | 5/5 | 0,0619 | 7,8 | 101.385 | 1.464 |
+| `corrigir` | com | 5/5 | 0,0620 | 7,4 | 99.670 | 1.399 |
+| `pesquisar` | sem | 5/5 | 0,0556 | 4,4 | 74.822 | 1.564 |
+| `pesquisar` | com | 5/5 | 0,0561 | 4,6 | 75.573 | 1.618 |
+| `dados` | sem | 5/5 | 0,0455 | 3,8 | 62.453 | 1.075 |
+| `dados` | com | 5/5 | 0,0458 | 3,6 | 60.176 | 1.037 |
+
+Custo com o plugin: +0,6%, com intervalo de 95% entre −3,9% e +5,4%. Ou seja, nenhuma diferença detectável.
+
+São tarefas curtas, e nelas o Claude já evita saídas longas e não chegou a usar as ferramentas do servidor. O teste não mede conversas longas, onde está a maior parte do gasto.
+
+Cada execução nova grava um JSON em `bench/resultados/`, que fica só na sua máquina, com `-parcial` no nome quando foi interrompida.
