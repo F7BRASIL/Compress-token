@@ -1,5 +1,6 @@
 /** Leitura do histórico local dos agentes. Só entrega números e nomes de ferramentas, nunca conteúdo. */
 import { createReadStream, existsSync, readdirSync, statSync } from 'fs';
+import { readFile } from 'fs/promises';
 import { createInterface } from 'readline';
 import { homedir } from 'os';
 import { join } from 'path';
@@ -56,12 +57,13 @@ interface CodexRow {
 export const claudeDir = (): string => join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
 export const codexDir = (): string => join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions');
 
-function logFiles(dir: string, since: number): string[] {
+/** Arquivos de log a partir de uma data. Cada cliente usa uma extensão; o Cline usa `.messages.json`. */
+function logFiles(dir: string, since: number, suffix = '.jsonl'): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = join(dir, entry.name);
-    if (entry.isDirectory()) return logFiles(file, since);
-    return entry.name.endsWith('.jsonl') && statSync(file).mtimeMs >= since ? [file] : [];
+    if (entry.isDirectory()) return logFiles(file, since, suffix);
+    return entry.name.endsWith(suffix) && statSync(file).mtimeMs >= since ? [file] : [];
   });
 }
 
@@ -174,9 +176,56 @@ async function readCodex(history: History, since: number): Promise<void> {
   }
 }
 
+export const clineDir = (): string => join(process.env.CLINE_DIR || join(homedir(), '.cline'), 'data', 'sessions');
+
+interface ClineMessage {
+  role?: string;
+  ts?: number;
+  metrics?: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number };
+}
+interface ClineSession {
+  sessionId?: string;
+  messages?: ClineMessage[];
+}
+
+/** O Cline guarda uma sessão por pasta, em `<id>.messages.json`, com o uso em `metrics`. */
+async function readCline(history: History, since: number): Promise<void> {
+  for (const file of logFiles(clineDir(), since, '.messages.json')) {
+    let session: ClineSession;
+    try {
+      session = JSON.parse((await readFile(file, 'utf-8')).replace(/^\uFEFF/, '')) as ClineSession;
+    } catch {
+      continue; // sessão quebrada não invalida o resto
+    }
+    const name = session.sessionId ?? file;
+    for (const msg of session.messages ?? []) {
+      const m = msg.metrics;
+      if (!m || !m.inputTokens) continue;
+      const time = msg.ts ?? since;
+      if (time < since) {
+        history.startedBefore.add(name);
+        continue;
+      }
+      const cacheRead = m.cacheReadTokens ?? 0;
+      const cacheWrite = m.cacheWriteTokens ?? 0;
+      history.calls.push({
+        source: 'Cline',
+        session: name,
+        isAgent: false,
+        time,
+        newInput: Math.max(0, m.inputTokens - cacheRead - cacheWrite),
+        cacheWrite,
+        cacheRead,
+        output: m.outputTokens ?? 0,
+      });
+    }
+  }
+}
+
 export async function readHistory(since: number): Promise<History> {
   const history: History = { calls: [], startedBefore: new Set(), tools: new Map(), written: new Map(), compression: { outputs: 0, chars: 0 } };
   await readClaude(history, since);
   await readCodex(history, since);
+  await readCline(history, since);
   return history;
 }

@@ -21,7 +21,7 @@
 npx compress-token
 ```
 
-Ele lê o histórico do Claude Code e do Codex no seu computador e mostra para onde foram os tokens, com uma imagem para compartilhar. Só aparecem totais, e nada é enviado. A imagem acima é um resultado real, de 30 dias de uso de um desenvolvedor.
+Ele lê o histórico local do Claude Code, do Codex e do Cline no seu computador e mostra para onde foram os tokens, com uma imagem para compartilhar. Só aparecem totais, e nada é enviado. A imagem acima é um resultado real, de 30 dias de uso de um desenvolvedor.
 
 ## Corrija sem esforço
 
@@ -70,7 +70,10 @@ Dá para repetir os dois testes: o [comparativo](./bench/README.md) usa um proje
 |---|---|---|---|
 | Claude Code (terminal, aplicativo, VS Code, JetBrains) | Sim | Sim | Sim |
 | Codex | Sim | Ainda não | Sim |
-| Cursor, VS Code, Cline, Windsurf | Ainda não | Ainda não | Sim |
+| Cline (extensão do VS Code) | Sim | Ainda não | Sim |
+| Cursor, VS Code, Windsurf | Ainda não | Ainda não | Sim |
+
+O raio-X lê o histórico local do Claude Code, do Codex e do Cline. Não envia nada, e o relatório só tem totais e nomes de ferramentas.
 
 Roda em Windows, macOS e Linux com Node.js 18 ou mais novo. As mensagens seguem o idioma do sistema, em português ou inglês; para escolher, defina `COMPRESS_TOKEN_LANG=pt` ou `en`.
 

@@ -21,7 +21,7 @@ English · [Português](./README.pt-BR.md)
 npx compress-token
 ```
 
-It reads your Claude Code and Codex history on your computer and prints where the tokens went, plus an image to share. Only totals are shown, and nothing is sent anywhere. The image above is a real result from one developer's 30 days.
+It reads the local history of Claude Code, Codex and Cline on your computer and prints where the tokens went, plus an image to share. Only totals are shown, and nothing is sent anywhere. The image above is a real result from one developer's 30 days.
 
 ## Fix it automatically
 
@@ -70,7 +70,10 @@ You can repeat both tests: the [benchmark](./bench/README.md) (in Portuguese) us
 |---|---|---|---|
 | Claude Code (terminal, desktop, VS Code, JetBrains) | Yes | Yes | Yes |
 | Codex | Yes | Not yet | Yes |
-| Cursor, VS Code, Cline, Windsurf | Not yet | Not yet | Yes |
+| Cline (VS Code extension) | Yes | Not yet | Yes |
+| Cursor, VS Code, Windsurf | Not yet | Not yet | Yes |
+
+The X-ray reads the local history of Claude Code, Codex and Cline. It never sends anything, and the report only has totals and tool names.
 
 Runs on Windows, macOS and Linux with Node.js 18 or newer. Messages follow your system language, in English or Portuguese; set `COMPRESS_TOKEN_LANG=en` or `pt` to choose.
 

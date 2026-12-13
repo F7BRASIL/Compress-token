@@ -143,6 +143,40 @@ test('só com Codex também funciona', (t) => {
   assert.equal(r.calls, 1);
 });
 
+/** Sessão do Cline, no formato que ele grava hoje: uso em `metrics`, tempo em epoch ms. */
+const clineSession = (name, messages) => ({ version: 1, updated_at: new Date().toISOString(), agent: 'lead', sessionId: name, origin: { source: 'vscode' }, messages });
+const clineMsg = (input, output, cached, ts = Date.now()) => ({ id: `m${ts}${Math.random()}`, role: 'assistant', content: [{ type: 'text', text: 'ok' }], ts, modelInfo: { id: 'x', provider: 'cline-pass' }, metrics: { inputTokens: input, outputTokens: output, cacheReadTokens: cached, cacheWriteTokens: 0 } });
+
+test('soma também o Cline, lendo o uso de metrics', (t) => {
+  const home = tempHome(t);
+  write(path.join(home, '.cline', 'data', 'sessions', 's1', 's1.messages.json'), JSON.stringify(clineSession('s1', [clineMsg(1000, 100, 400), clineMsg(2000, 200, 0)])));
+  const r = JSON.parse(run(home, ['--json']).out);
+  assert.deepEqual(r.sources.map((s) => [s.name, s.calls]), [['Cline', 2]]);
+  assert.deepEqual(r.tokens, { newInput: 2600, cacheWrite: 0, cacheRead: 400, output: 300 });
+});
+
+test('Cline sem uso registrado não inventa chamada', (t) => {
+  const home = tempHome(t);
+  write(path.join(home, '.cline', 'data', 'sessions', 's1', 's1.messages.json'), JSON.stringify(clineSession('s1', [{ id: 'a', role: 'user', content: [], ts: Date.now() }])));
+  assert.equal(JSON.parse(run(home, ['--json']).out).calls, 0);
+});
+
+test('sessão do Cline quebrada não derruba o relatório', (t) => {
+  const home = tempHome(t);
+  history(home);
+  write(path.join(home, '.cline', 'data', 'sessions', 's1', 's1.messages.json'), '{"messages": [truncado');
+  assert.equal(JSON.parse(run(home, ['--json']).out).calls, 2);
+});
+
+test('as três fontes aparecem juntas no relatório', (t) => {
+  const home = tempHome(t);
+  history(home);
+  write(path.join(home, '.codex', 'sessions', 'a.jsonl'), JSON.stringify(codexRow(1100, 1000, 0, 100)));
+  write(path.join(home, '.cline', 'data', 'sessions', 's1', 's1.messages.json'), JSON.stringify(clineSession('s1', [clineMsg(500, 50, 0)])));
+  const { out } = run(home);
+  for (const name of ['Claude Code', 'Codex', 'Cline']) assert.match(out, new RegExp(name));
+});
+
 test('em inglês para quem não usa o sistema em português', (t) => {
   const home = tempHome(t);
   history(home);
