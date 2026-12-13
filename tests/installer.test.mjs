@@ -98,7 +98,7 @@ test('hook antigo em outro caminho é substituído, sem duplicar nem tocar nos a
   assert.equal(s.model, 'opus');
   assert.deepEqual(s.hooks.PostToolUse[0], other);
   assert.equal(s.hooks.PostToolUse.length, 2);
-  assert.equal(s.hooks.PostToolUse[1].matcher, 'Bash|PowerShell|Read');
+  assert.equal(s.hooks.PostToolUse[1].matcher, 'Bash|PowerShell|Grep|Read');
   assert.ok(s.hooks.PostToolUse[1].hooks[0].command.includes(HOOK));
   assert.equal(JSON.stringify(s).includes('/cache/'), false);
 });

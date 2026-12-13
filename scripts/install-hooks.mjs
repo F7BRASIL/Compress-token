@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Instala os hooks do compress-token no settings.json do Claude Code:
- *   - PostToolUse (Bash|PowerShell|Read): comprime saídas longas de terminal
+ *   - PostToolUse (Bash|PowerShell|Grep|Read): comprime saídas de terminal e buscas
  *   - Stop: relatório de economia
  *
  * Pode rodar de novo à vontade: troca entradas antigas do compress-token e não toca nas alheias.
@@ -24,7 +24,7 @@ function main() {
   const changed = updateJson(CLAUDE_SETTINGS, (settings) => {
     removeOwnHooks(settings);
     settings.hooks ??= {};
-    (settings.hooks.PostToolUse ??= []).push({ matcher: 'Bash|PowerShell|Read', hooks });
+    (settings.hooks.PostToolUse ??= []).push({ matcher: 'Bash|PowerShell|Grep|Read', hooks });
     (settings.hooks.Stop ??= []).push({ hooks });
   });
   console.log(`[compress-token] hooks ${changed ? 'instalados' : 'já instalados'} em ${CLAUDE_SETTINGS}`);

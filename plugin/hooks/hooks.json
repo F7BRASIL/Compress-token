@@ -2,7 +2,7 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read",
+        "matcher": "Bash|PowerShell|Grep|Read",
         "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hook.cjs\"" }]
       }
     ]
