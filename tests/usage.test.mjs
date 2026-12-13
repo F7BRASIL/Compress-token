@@ -84,6 +84,24 @@ test('relatório mostra entrada, saída e sugestões, e nunca o conteúdo das co
   assert.ok(!run(home, ['--json']).out.includes(SECRET));
 });
 
+test('simula quanto seria relido a menos com resumo automático em 200 mil tokens', (t) => {
+  const home = tempHome(t);
+  // 50 mil, 60 mil ... 450 mil tokens: passaria do limite duas vezes.
+  save(path.join(home, '.claude'), 'longa.jsonl', Array.from({ length: 41 }, (_, i) => assistant(`l${i}`, 'l', usage(0, 0, 50_000 + i * 10_000, 1), [])));
+  const { resumoAutomatico: r } = JSON.parse(run(home, ['--json']).out);
+  assert.deepEqual(r, { limite: 200_000, reducao: 45, vezes: 2 });
+  const { out } = run(home);
+  assert.match(out, /\/autocompact 200k/);
+  assert.match(out, /45%/);
+});
+
+test('não sugere resumo automático a quem já tem conversas curtas', (t) => {
+  const home = tempHome(t);
+  save(path.join(home, '.claude'), 'curta.jsonl', [assistant('c1', 'c', usage(0, 0, 20_000, 1), []), assistant('c2', 'c', usage(0, 0, 40_000, 1), [])]);
+  assert.equal(JSON.parse(run(home, ['--json']).out).resumoAutomatico.reducao, 0);
+  assert.doesNotMatch(run(home).out, /autocompact/);
+});
+
 test('sem histórico, explica onde procurou', (t) => {
   const { out, status } = run(tempHome(t));
   assert.equal(status, 0);

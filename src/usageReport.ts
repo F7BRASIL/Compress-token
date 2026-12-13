@@ -6,6 +6,7 @@ import { createReadStream, existsSync, readdirSync, statSync } from 'fs';
 import { createInterface } from 'readline';
 import { join } from 'path';
 import { autoCompress, type ToolResponse } from './autoCompress.js';
+import { COMPACT_AT } from './longConversation.js';
 
 export interface UsageReport {
   dias: number;
@@ -21,6 +22,8 @@ export interface UsageReport {
   escrita: { nome: string; tokens: number }[];
   /** Quanto a compressão automática tira dos resultados que ainda não passaram por ela. */
   compressToken: { saidas: number; tokens: number };
+  /** Simulação: percentual de entrada a menos se a conversa fosse resumida ao passar do limite. */
+  resumoAutomatico: { limite: number; reducao: number; vezes: number };
 }
 
 interface Block {
@@ -46,6 +49,33 @@ function median(values: number[]): number {
   return values.length ? [...values].sort((a, b) => a - b)[values.length >> 1] : 0;
 }
 
+/** Tamanho do resumo somado ao início da conversa. Nas compactações reais medidas, ficou perto disso. */
+const SUMMARY_TOKENS = 20_000;
+
+/** Refaz as conversas com resumo ao passar do limite, a partir do tamanho que cada chamada teve. */
+function simulateCompaction(conversations: number[][], start: number): UsageReport['resumoAutomatico'] {
+  let real = 0;
+  let simulated = 0;
+  let vezes = 0;
+  for (const sizes of conversations) {
+    let size = 0;
+    let previous = 0;
+    for (const actual of sizes) {
+      // Se a conversa encolheu, ela foi resumida de verdade nesse ponto.
+      size = actual < previous ? Math.min(size, actual) : size + actual - previous;
+      if (size > COMPACT_AT) {
+        vezes++;
+        simulated += size; // a chamada que escreve o resumo
+        size = Math.min(sizes[0], start) + SUMMARY_TOKENS;
+      }
+      simulated += size;
+      real += actual;
+      previous = actual;
+    }
+  }
+  return { limite: COMPACT_AT, reducao: real ? Math.max(0, Math.round(100 * (1 - simulated / real))) : 0, vezes };
+}
+
 /** Nome para exibir: ferramentas de conectores são somadas por conector. */
 function toolLabel(name: string): string {
   const mcp = /^mcp__(.+?)__/.exec(name);
@@ -64,7 +94,7 @@ function historyFiles(dir: string, since: number): string[] {
 export async function buildUsageReport(projectsDir: string, dias: number, now = Date.now()): Promise<UsageReport> {
   const since = now - dias * 24 * 60 * 60 * 1000;
   const calls = new Map<string, { input: number; write: number; read: number; output: number }>();
-  const firstContext = new Map<string, number>();
+  const sizes = new Map<string, number[]>();
   const sessions = new Set<string>();
   const startedBefore = new Set<string>();
   const uses = new Map<string, { name: string; command: string }>();
@@ -89,7 +119,7 @@ export async function buildUsageReport(projectsDir: string, dias: number, now = 
     if (!known || call.output >= known.output) calls.set(id, call);
     const session = row.sessionId ?? '';
     sessions.add(session);
-    if (!isAgent && !startedBefore.has(session) && !firstContext.has(session)) firstContext.set(session, call.input + call.write + call.read);
+    if (!isAgent && !known) sizes.set(session, [...(sizes.get(session) ?? []), call.input + call.write + call.read]);
     for (const block of Array.isArray(content) ? content : []) {
       if (block.type === 'text' && block.text) {
         const key = `${id}:${block.text}`;
@@ -147,21 +177,24 @@ export async function buildUsageReport(projectsDir: string, dias: number, now = 
     tokens.saida += c.output;
   }
   const input = tokens.novaEntrada + tokens.gravadaNoCache + tokens.relidaDoCache;
+  const contextoInicial = median([...sizes].filter(([session]) => !startedBefore.has(session)).map(([, list]) => list[0]));
   return {
     dias,
     conversas: sessions.size,
     chamadas: calls.size,
     tokens,
     contextoMedio: calls.size ? Math.round(input / calls.size) : 0,
-    contextoInicial: median([...firstContext.values()]),
+    contextoInicial,
     ferramentas: [...tools].map(([nome, t]) => ({ nome, usos: t.usos, tokens: toTokens(t.chars) })).sort((a, b) => b.tokens - a.tokens),
     escrita: [...written].map(([nome, chars]) => ({ nome, tokens: toTokens(chars) })).sort((a, b) => b.tokens - a.tokens),
     compressToken: { saidas: saved.saidas, tokens: toTokens(saved.chars) },
+    resumoAutomatico: simulateCompaction([...sizes.values()], contextoInicial || Infinity),
   };
 }
 
 const LONG_CONTEXT = 100_000;
 const HEAVY_START = 30_000;
+const MIN_REDUCTION = 5;
 const TOP = 6;
 
 function short(n: number): string {
@@ -183,6 +216,12 @@ export function formatUsageReport(r: UsageReport): string {
   const tips: string[] = [];
   if (r.contextoMedio > LONG_CONTEXT) {
     tips.push(`Cada chamada relê ${short(r.contextoMedio)} tokens em média. Abra uma conversa nova para cada assunto ou use /compact.`);
+  }
+  const compact = r.resumoAutomatico;
+  if (compact.reducao >= MIN_REDUCTION) {
+    tips.push(
+      `Digite /autocompact 200k para a conversa ser resumida sozinha nesse tamanho. Simulando com o seu histórico, a entrada cairia cerca de ${compact.reducao}%, com ${compact.vezes} resumos. Cada resumo pode perder detalhes.`,
+    );
   }
   if (r.contextoInicial > HEAVY_START) {
     tips.push(`As conversas já começam com ${short(r.contextoInicial)} tokens. Desligue plugins, skills e conectores que você não usa (/plugin, /mcp); veja o peso com /context.`);

@@ -4,22 +4,24 @@
  *
  *   - PostToolUse (Bash/PowerShell/Grep): troca a saída pela versão menor antes de o agente ler (autoCompress.ts).
  *     Quando algo é omitido, o original fica em ~/.compress-token/outputs por um dia.
- *     Desliga com COMPRESS_TOKEN_AUTO=off.
  *   - PostToolUse (Read): em arquivo grande lido inteiro, sugere smart_read. Nunca altera o conteúdo,
  *     porque o agente precisa do texto exato para editar.
- *   - Stop: relatório de economia.
+ *   - Stop: avisa o usuário quando a conversa fica longa (longConversation.ts).
  *
- * Em qualquer falha não responde nada, e o Claude Code segue com a saída original.
+ * COMPRESS_TOKEN_AUTO=off desliga tudo. Em qualquer falha não responde nada, e o Claude Code segue com a saída original.
  */
 import { readFileSync } from 'fs';
 import { autoCompress, type ToolResponse } from './autoCompress.js';
-import { estimateTokens, loadStats, recordSaved } from './metrics.js';
+import { longConversationNotice } from './longConversation.js';
+import { estimateTokens, recordSaved } from './metrics.js';
 import { saveOriginal } from './outputStore.js';
 
 const LARGE_READ_CHARS = 20_000;
 
 interface HookPayload {
   hook_event_name?: string;
+  session_id?: string;
+  transcript_path?: string;
   tool_name?: string;
   tool_input?: { command?: string };
   tool_response?: ToolResponse & { file?: { content?: string; numLines?: number; totalLines?: number } };
@@ -30,7 +32,6 @@ function emit(output: Record<string, unknown>): void {
 }
 
 function handleOutput(tool: string, payload: HookPayload): void {
-  if (/^(off|0|false)$/i.test(process.env.COMPRESS_TOKEN_AUTO ?? '')) return;
   const response = payload.tool_response;
   if (!response) return;
   const result = autoCompress(tool, payload.tool_input?.command ?? '', response);
@@ -60,20 +61,17 @@ function handleRead(payload: HookPayload): void {
   });
 }
 
-function handleStop(): void {
-  const stats = loadStats();
-  if (stats.totalRequests === 0) return;
-  process.stdout.write(
-    '\n📈 compress-token — economia acumulada\n' +
-      `   Requisições: ${stats.totalRequests} · ` +
-      `Tokens originais: ${stats.totalOriginalTokens.toLocaleString('pt-BR')} · ` +
-      `Economizados: ${stats.totalSavedTokens.toLocaleString('pt-BR')} (${stats.averageSavingPercent}%)\n`,
-  );
+function handleStop(payload: HookPayload): void {
+  if (!payload.session_id || !payload.transcript_path) return;
+  const systemMessage = longConversationNotice(payload.session_id, payload.transcript_path);
+  if (systemMessage) process.stdout.write(JSON.stringify({ systemMessage }));
 }
 
 try {
   const payload = JSON.parse(readFileSync(0, 'utf-8')) as HookPayload;
-  if (payload.hook_event_name === 'Stop') handleStop();
+  if (/^(off|0|false)$/i.test(process.env.COMPRESS_TOKEN_AUTO ?? '')) {
+    /* desligado pelo usuário */
+  } else if (payload.hook_event_name === 'Stop') handleStop(payload);
   else if (payload.hook_event_name === 'PostToolUse') {
     const tool = payload.tool_name ?? '';
     if (tool === 'Read') handleRead(payload);

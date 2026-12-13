@@ -15,11 +15,11 @@ description: Regras para economizar tokens com o servidor MCP compress-token. Us
 - Saídas longas de Bash e PowerShell já chegam comprimidas. Não as passe por `compress_context`.
 - Se faltar um detalhe, o aviso `[compress-token: ...]` traz o caminho do original. Busque nele só o que precisa.
 
-## Texto que já está na conversa
+## CSV, JSON, logs e stack traces em arquivo
 
-Reenviar esse texto para uma ferramenta de compressão gasta mais tokens, não menos. Use `compress_context`,
-`compress_stacktrace`, `compress_csv` e `compress_json` só quando o resultado menor for ser reaproveitado,
-por exemplo em um arquivo ou em outro agente.
+Passe `filePath` para `compress_csv`, `compress_json`, `compress_context` ou `compress_stacktrace` em vez de abrir o
+arquivo: só o resumo entra na conversa. Com `text`, o conteúdo já foi gasto, e reenviá-lo custa mais. Use assim só
+quando o resultado menor for ser reaproveitado, por exemplo em um arquivo ou em outro agente.
 
 ## Perguntas que se repetem
 

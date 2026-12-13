@@ -7,6 +7,7 @@ Plugin da F7 Brasil para o Claude Code gastar menos tokens.
 ```
 
 - **Automático:** saídas longas de Bash e PowerShell chegam comprimidas ao Claude. Linhas repetidas são juntadas e logs longos perdem o meio, mantendo erros e avisos. Em buscas, o caminho repetido vira um cabeçalho por arquivo. Código, tabelas e listas não perdem nenhuma linha.
+- **Aviso:** aos 200 mil tokens de conversa, lembra você de resumir ou abrir outra.
 - **Diagnóstico:** `/compress-token:diagnostico` mostra para onde vão seus tokens e o que fazer. Lê só o histórico local.
 - **Sob demanda:** ferramentas como `smart_read`, `compress_csv` e `compress_json`.
 

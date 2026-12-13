@@ -55,13 +55,16 @@ Compress-token é um servidor MCP (Model Context Protocol) com ferramentas para 
 | Ferramenta | Descrição |
 |---|---|
 | `smart_read` | Lê arquivos com cache SHA-256 (sem re-leituras), modo outline (estrutura) e slice (trecho) |
-| `compress_context` | Comprime logs, código e texto — remove repetições, comentários de linha inteira e espaços |
-| `session_budget` | Estima uso do contexto e avisa quando a compactação automática é iminente; com `autoCompress=true` comprime proativamente para evitar a espera |
+| `compress_context` | Resume logs e textos: junta linhas repetidas e mantém erros e avisos |
 | `compress_image` | Redimensiona e comprime imagens (JPG, PNG, WebP, GIF, TIFF, AVIF) — reduz tokens de visão |
 | `compress_stacktrace` | Remove frames de node_modules e bibliotecas, mantém só o código do usuário |
 | `compress_csv` | Resume CSV em shape, tipos, estatísticas e amostra |
 | `compress_json` | Remove nulos, trunca strings longas e limita arrays de JSONs extensos |
-| `token_savings_report` | Relatório de tokens economizados na sessão e no histórico |
+| `token_savings_report` | Relatório de tokens economizados no histórico |
+
+As ferramentas de CSV, JSON, stack trace e log recebem `filePath`: o arquivo é lido do disco, e só o resumo entra na conversa. Também aceitam `text`, mas aí o conteúdo já gastou os tokens, e só compensa quando o resultado menor vai ser reaproveitado.
+
+A lista de ferramentas ocupa cerca de 830 tokens em clientes que a carregam inteira.
 
 ---
 
@@ -124,6 +127,7 @@ Lê o histórico do Claude Code no seu computador e mostra a entrada e a saída 
 | `Bash` e `PowerShell` | Saídas acima de 4 mil caracteres chegam comprimidas ao agente quando a economia passa de 20%. |
 | `Grep` e buscas no terminal | O caminho repetido em cada linha vira um cabeçalho `▸ arquivo`, com os resultados abaixo. Nenhum resultado é perdido. |
 | `Read` | O conteúdo nunca muda. Em arquivo grande lido inteiro, sugere `smart_read`. |
+| Fim da resposta | Aos 200 mil tokens de conversa, e depois a cada 100 mil, avisa você de que vale resumir ou abrir outra. O aviso não entra no contexto do agente. |
 
 O que a compressão faz:
 
@@ -135,13 +139,13 @@ Código, tabelas, CSV e listas de ids não perdem nenhuma linha. Comandos que fa
 
 **Original:** fica em `~/.compress-token/outputs`, só na sua máquina, e é apagado depois de um dia, na compressão seguinte. Ele pode conter o mesmo que seus comandos mostram, inclusive segredos.
 
-**Desligar:** defina `COMPRESS_TOKEN_AUTO=off`. Para remover os hooks instalados pelo npm, rode `npm run uninstall-hooks` na pasta do pacote.
+**Desligar:** defina `COMPRESS_TOKEN_AUTO=off`, que também desliga o aviso. Para remover os hooks instalados pelo npm, rode `npm run uninstall-hooks` na pasta do pacote.
 
 ---
 
 ## Economia medida
 
-**Automática, sem mudar nada no seu uso:** 1,6% de tudo o que as ferramentas devolveram em 30 dias de uso intenso em um computador (76 conversas, 10,6 mil chamadas). A maior parte vem das buscas, que ficam 35% menores quando há caminhos repetidos. Logs repetitivos encolhem muito mais, mas são raros no dia a dia.
+**Automática, sem mudar nada no seu uso:** 1,6% de tudo o que as ferramentas devolveram em 30 dias de uso intenso em um computador (76 conversas, 10,6 mil chamadas). Como cada chamada também relê o resto da conversa, isso equivale a 0,3% de toda a entrada. A maior parte vem das buscas, que ficam 35% menores quando há caminhos repetidos. Logs repetitivos encolhem muito mais, mas são raros no dia a dia.
 
 **Com as ferramentas, em 215 arquivos de código com mais de 250 linhas de um sistema em produção:**
 
@@ -151,9 +155,9 @@ Código, tabelas, CSV e listas de ids não perdem nenhuma linha. Comandos que fa
 | `full` (sem comentários de linha inteira) | 8% |
 | Reler um arquivo que não mudou | quase 100% |
 
-O `outline` ajuda quando basta a estrutura ou um trecho. Se depois o arquivo inteiro for lido, não há economia. Em imagens o ganho depende do arquivo. As ferramentas de CSV, JSON, stack trace e texto recebem o conteúdo já na conversa: só compensam quando o resultado menor vai ser reaproveitado, por exemplo em um arquivo ou em outro agente.
+O `outline` ajuda quando basta a estrutura ou um trecho. Se depois o arquivo inteiro for lido, não há economia. Em CSV, JSON, logs e imagens, o ganho depende do arquivo.
 
-**O que mais pesa é o tamanho da conversa.** Nesse mesmo uso, 97,7% dos tokens eram a conversa sendo relida do cache a cada chamada. Abrir uma conversa nova para cada assunto e desligar plugins que você não usa reduz mais do que qualquer compressão. O [diagnóstico](#diagnóstico-para-onde-vão-seus-tokens) mostra os seus números.
+**O que mais pesa é o tamanho da conversa.** Nesse mesmo uso, 97,7% dos tokens eram a conversa sendo relida do cache a cada chamada. Abrir uma conversa nova para cada assunto e desligar plugins que você não usa reduz mais do que qualquer compressão. O próprio Claude Code também resume a conversa sozinho no tamanho que você escolher: `/autocompact 200k`. Simulando isso nesse histórico, a entrada cairia cerca de 38%. É uma estimativa, e cada resumo pode perder detalhes. O [diagnóstico](#diagnóstico-para-onde-vão-seus-tokens) mostra os seus números.
 
 Contagens de ferramentas são estimativas de 4 caracteres por token; as de entrada e saída vêm da API.
 

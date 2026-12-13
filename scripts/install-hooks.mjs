@@ -2,7 +2,7 @@
 /**
  * Instala os hooks do compress-token no settings.json do Claude Code:
  *   - PostToolUse (Bash|PowerShell|Grep|Read): comprime saídas de terminal e buscas
- *   - Stop: relatório de economia
+ *   - Stop: avisa quando a conversa fica longa
  *
  * Pode rodar de novo à vontade: troca entradas antigas do compress-token e não toca nas alheias.
  * Se o plugin estiver ativo não faz nada, porque ele já traz os hooks.

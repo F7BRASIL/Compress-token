@@ -49,7 +49,9 @@ Reads the Claude Code history on your computer and shows the input and output re
 
 Bash and PowerShell output over 4,000 characters reaches the agent compressed when that saves at least 20%. Repeated lines are merged, and logs over 300 lines lose their middle but keep errors, warnings and stack traces. In `Grep` results and terminal searches, the path repeated on every line becomes one `▸ file` header, with no match lost. Code, tables, CSV and id lists never lose a line.
 
-The original output stays on your machine in `~/.compress-token/outputs` and is deleted after one day, on the next compression. It may contain whatever your commands print, including secrets. Set `COMPRESS_TOKEN_AUTO=off` to disable it.
+The original output stays on your machine in `~/.compress-token/outputs` and is deleted after one day, on the next compression. It may contain whatever your commands print, including secrets. At 200,000 tokens of conversation, and every 100,000 after that, you get a notice (in Portuguese) that it is time to compact or start a new one. The notice does not enter the agent's context.
+
+Set `COMPRESS_TOKEN_AUTO=off` to disable both.
 
 ---
 
@@ -60,19 +62,22 @@ Compress-token is an MCP (Model Context Protocol) server with tools that let AI 
 | Tool | Description |
 |---|---|
 | `smart_read` | Reads files with SHA-256 cache (no re-reads), outline mode (structure only) and slice mode (line range) |
-| `compress_context` | Compresses logs, code and text — removes repetition, full-line comments and extra whitespace |
-| `session_budget` | Estimates context usage and warns when automatic compaction is imminent; with `autoCompress=true` compresses proactively to avoid the ~1 min wait |
+| `compress_context` | Summarizes logs and text: merges repeated lines and keeps errors and warnings |
 | `compress_image` | Resizes and compresses images (JPG, PNG, WebP, GIF, TIFF, AVIF) — reduces vision tokens |
 | `compress_stacktrace` | Removes node_modules and third-party library frames from stack traces, keeping only user code |
 | `compress_csv` | Summarizes a CSV into shape, column types, statistics and a sample |
 | `compress_json` | Removes nulls, truncates long strings and limits large arrays in JSON responses |
-| `token_savings_report` | Report of tokens saved in the current session and in the persistent history |
+| `token_savings_report` | Report of tokens saved so far |
+
+The CSV, JSON, stack trace and log tools take a `filePath`: the file is read from disk and only the summary enters the conversation. They also accept `text`, but by then the content has already cost its tokens, so that only pays off when the smaller result is reused.
+
+The tool list takes about 830 tokens in clients that load all of it.
 
 ---
 
 ## Measured savings
 
-**Automatic, with no change in how you work:** 1.6% of everything tools returned over 30 days of heavy use on one computer (76 conversations, 10,600 calls). Most of it comes from searches, which get 35% smaller when paths repeat. Repetitive logs shrink far more, but they are rare in daily work.
+**Automatic, with no change in how you work:** 1.6% of everything tools returned over 30 days of heavy use on one computer (76 conversations, 10,600 calls). Because every call also re-reads the rest of the conversation, that equals 0.3% of all input. Most of it comes from searches, which get 35% smaller when paths repeat. Repetitive logs shrink far more, but they are rare in daily work.
 
 **With the tools, on 215 code files over 250 lines from a production system:**
 
@@ -82,9 +87,9 @@ Compress-token is an MCP (Model Context Protocol) server with tools that let AI 
 | `full` (without full-line comments) | 8% |
 | Re-reading an unchanged file | almost 100% |
 
-`outline` helps when the structure or one section is enough. If the whole file is read afterwards, nothing is saved. For images the gain depends on the file. The CSV, JSON, stack trace and text tools receive content that is already in the conversation: they only pay off when the smaller result is reused, such as in a file or by another agent.
+`outline` helps when the structure or one section is enough. If the whole file is read afterwards, nothing is saved. For CSV, JSON, logs and images the gain depends on the file.
 
-**Conversation length matters most.** In that same usage, 97.7% of tokens were the conversation being re-read from cache on every call. Starting a new conversation for each subject and turning off plugins you do not use saves more than any compression. The [diagnostic](#diagnostic-where-your-tokens-go) shows your own numbers.
+**Conversation length matters most.** In that same usage, 97.7% of tokens were the conversation being re-read from cache on every call. Starting a new conversation for each subject and turning off plugins you do not use saves more than any compression. Claude Code can also compact the conversation on its own at the size you choose: `/autocompact 200k`. Simulated on this history, input would drop by about 38%. That is an estimate, and each summary can lose detail. The [diagnostic](#diagnostic-where-your-tokens-go) shows your own numbers.
 
 Tool counts are estimates at 4 characters per token; input and output counts come from the API.
 
