@@ -36,6 +36,7 @@ From then on it works by itself:
 | When | What happens |
 |---|---|
 | First conversation | Turns on Claude Code's automatic summary at 200,000 tokens and tells you. [Details](#the-automatic-summary) |
+| Conversation that starts heavy | If it already began with a lot of context and you have plugins unused for 30 days, a notice shows the number and points to `/plugin` |
 | Long terminal output | Repeated lines are merged. Logs over 300 lines lose the middle but keep errors, warnings and stack traces |
 | Searches | The path repeated on every line becomes one header per file. No match is lost |
 | Long conversation | If it still grows past 200,000 tokens, you get a notice. It does not enter the agent's context |
@@ -60,7 +61,7 @@ Cost drops less than input because cache reads are cheap. **This is one pair, no
 
 **Short tasks: no difference.** Three real tasks, five runs each way, all 30 correct. Cost with the plugin was 0.6% higher, within normal variation (95% interval: −3.9% to +5.4%).
 
-**Why long conversations matter.** Every reply re-reads the whole conversation. Over 30 days of heavy use, that was 97.7% of all tokens. Compressing tool output alone removed 1.6% of what tools returned, which is 0.3% of all input. That is why this project targets conversation length first.
+**Fixed weight is the biggest hidden waste.** Measured on this project over 30 days: the typical conversation already started with **40k tokens** before anyone typed, and **71% of conversations never used any connector**. Of 10 enabled plugins, **9 had not been used in 30 days** — and one of them alone carries 3.6 MB of text. That is why the weight notice exists: it shows the number and points to `/plugin`.
 
 You can repeat both tests: the [benchmark](./bench/README.md) (in Portuguese) uses a public project and checks every answer with code.
 
