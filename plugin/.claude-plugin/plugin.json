@@ -1,6 +1,6 @@
 {
   "name": "compress-token",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Economia de tokens: comprime saídas longas de terminal e lê arquivos grandes por partes.",
   "author": { "name": "F7 Brasil" },
   "homepage": "https://github.com/F7BRASIL/Compress-token",

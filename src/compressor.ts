@@ -118,17 +118,14 @@ export function compressLog(text: string): string {
   return result.trim();
 }
 
-// Remove block comments (/* ... */) and line comments (//) that are standalone lines
-// Preserves inline comments on code lines to avoid breaking syntax
+// Remove só comentários que ocupam linhas inteiras. Comentário no meio de código fica, porque sem um
+// analisador da linguagem não dá para distingui-lo de uma string como 'src/**/*.ts'.
 function removeStandaloneComments(text: string): string {
-  // Remove block comments
-  let result = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  // Remove standalone comment lines (line starts with optional whitespace then //)
-  result = result
+  return text
+    .replace(/^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\r?$/gm, '')
     .split('\n')
     .filter((line) => !/^\s*\/\//.test(line))
     .join('\n');
-  return result;
 }
 
 export function minifyCode(text: string): string {
@@ -138,23 +135,9 @@ export function minifyCode(text: string): string {
   return result.trim();
 }
 
-// Remove redundant connectives from prose
-const REDUNDANT_CONNECTIVES = [
-  /\b(basicamente|literalmente|obviamente|claramente|certamente|simplesmente|apenas|somente)\b\s*/gi,
-  /\b(como mencionado anteriormente|como dito antes|conforme descrito acima)\b[,.]?\s*/gi,
-  /\b(em outras palavras|ou seja|isto é|quer dizer)\b[,]?\s*/gi,
-  /\b(a fim de que|com o objetivo de|com a finalidade de)\b\s*/gi,
-  /\b(it should be noted that|please note that|note that)\b[,:]?\s*/gi,
-];
-
+/** Texto corrido: só espaços e linhas vazias em excesso. Tirar palavras muda o sentido. */
 export function compressText(text: string): string {
-  let result = text;
-  for (const pattern of REDUNDANT_CONNECTIVES) {
-    result = result.replace(pattern, '');
-  }
-  result = removeExcessiveBlankLines(result);
-  result = trimLines(result);
-  return result.trim();
+  return trimLines(removeExcessiveBlankLines(text)).trim();
 }
 
 export type ContentType = 'log' | 'code' | 'text' | 'auto';

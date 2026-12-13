@@ -7,7 +7,7 @@ description: Regras para economizar tokens com o servidor MCP compress-token. Us
 
 ## Leitura de arquivos
 
-- Em arquivo com mais de 100 linhas, comece por `smart_read` em modo `outline` e leia só o trecho necessário com `slice`.
+- Em arquivo com mais de 100 linhas, comece por `smart_read` em modo `outline` e leia só o trecho necessário com `slice`, que devolve o texto exato com os números de linha.
 - Antes de editar, leia o trecho com a ferramenta nativa: o modo `full` remove comentários e não serve de base para edição.
 
 ## Saída de terminal

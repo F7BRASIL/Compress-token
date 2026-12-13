@@ -34,7 +34,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       name: 'smart_read',
       description:
-        'Lê um arquivo com cache SHA-256 para evitar re-leituras. Suporta modo full (comprimido), outline (apenas estrutura: funções, classes, cabeçalhos) e slice (trecho de linhas). Economiza até 85% de tokens em arquivos grandes.',
+        'Lê um arquivo com cache SHA-256 para evitar re-leituras. Suporta modo full (comprimido), outline (apenas estrutura: funções, classes, cabeçalhos) e slice (trecho exato, com números de linha). Economiza até 85% de tokens em arquivos grandes.',
       inputSchema: {
         type: 'object',
         properties: {

@@ -60,18 +60,17 @@ export function smartRead(
   }
 
   if (mode === 'slice') {
-    const lines = raw.split('\n');
+    const lines = raw.split(/\r?\n/);
+    if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
     const start = Math.max(1, startLine ?? 1);
     const end = Math.min(lines.length, endLine ?? lines.length);
-    const slice = lines.slice(start - 1, end).join('\n');
-    const compressed = compress(slice, 'auto');
-    const savedTokens = Math.max(0, estimateTokens(raw) - estimateTokens(compressed));
-    return {
-      content: `[Linhas ${start}–${end} de ${lines.length}]\n${compressed}`,
-      fromCache: false,
-      savedTokens,
-      mode,
-    };
+    if (start > end) {
+      return { content: `[Nada a mostrar: pedido ${start}–${endLine ?? 'fim'}, mas o arquivo tem ${lines.length} linhas]`, fromCache: false, savedTokens: 0, mode };
+    }
+    // Trecho exato: quem pede um pedaço confia no texto e nos números de linha.
+    const slice = lines.slice(start - 1, end).map((line, i) => `${start + i}\t${line}`).join('\n');
+    const savedTokens = Math.max(0, estimateTokens(raw) - estimateTokens(slice));
+    return { content: `[Linhas ${start}–${end} de ${lines.length}]\n${slice}`, fromCache: false, savedTokens, mode };
   }
 
   // full mode — compress the content
@@ -79,7 +78,9 @@ export function smartRead(
   fileCache.set(filePath, { hash, readAt: Date.now(), lineCount });
   const compressed = compress(raw, 'auto');
   const savedTokens = Math.max(0, estimateTokens(raw) - estimateTokens(compressed));
-  return { content: compressed, fromCache: false, savedTokens, mode };
+  const exact = compressed === raw.replaceAll('\r\n', '\n').trim();
+  const note = exact ? '' : '[Versão comprimida: comentários, espaços ou repetições podem ter saído. Para o texto exato, use slice.]\n';
+  return { content: note + compressed, fromCache: false, savedTokens, mode };
 }
 
 export function clearCache(): void {

@@ -49,7 +49,7 @@ Compress-token is an MCP (Model Context Protocol) server that exposes tools for 
 | Tool | Description |
 |---|---|
 | `smart_read` | Reads files with SHA-256 cache (no re-reads), outline mode (structure only) and slice mode (line range) |
-| `compress_context` | Compresses logs, code and text — removes noise without losing technical information |
+| `compress_context` | Compresses logs, code and text — removes repetition, full-line comments and extra whitespace |
 | `session_budget` | Estimates context usage and warns when automatic compaction is imminent; with `autoCompress=true` compresses proactively to avoid the ~1 min wait |
 | `compress_image` | Resizes and compresses images (JPG, PNG, WebP, GIF, TIFF, AVIF) — reduces vision tokens |
 | `compress_stacktrace` | Removes node_modules and third-party library frames from stack traces, keeping only user code |
@@ -65,7 +65,7 @@ Compress-token is an MCP (Model Context Protocol) server that exposes tools for 
 |---|---|
 | Logs with repetitions / ANSI codes | 60–80% |
 | Code with comments | 20–40% |
-| Long text / conversation history | 15–30% |
+| Long text / conversation history | little: only extra whitespace |
 | Re-reading an unchanged file | 100% |
 | Long session context (session_budget) | avoids ~1 min wait |
 | Outline of file > 250 lines | up to 85% |
