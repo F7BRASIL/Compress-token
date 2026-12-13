@@ -7,7 +7,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Win%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#compatibilidade)
 [![Clients](https://img.shields.io/badge/clients-Claude%20Code%20%7C%20Cursor%20%7C%20VS%20Code%20%7C%20Cline%20%7C%20Windsurf-0ea5e9.svg)](#instalação)
 
-**Servidor MCP para economia real de tokens em agentes de IA.**
+**Menos tokens gastos com terminal, buscas e arquivos em agentes de IA, com números medidos.**
 Desenvolvido pela [F7 Brasil](https://github.com/f7brasil) — funciona nativamente com Claude Code, Cursor, VS Code, Cline e Windsurf.
 
 ---
@@ -20,7 +20,7 @@ Desenvolvido pela [F7 Brasil](https://github.com/f7brasil) — funciona nativame
 /plugin install compress-token --marketplace F7BRASIL/Compress-token
 ```
 
-O plugin traz o servidor MCP, a compressão automática de terminal e a skill. Não altera seus arquivos de configuração à mão nem depende de `npm install`. Para remover: `/plugin uninstall compress-token`.
+O plugin traz o servidor MCP, a compressão automática de terminal e buscas, o comando de diagnóstico e a skill. Não altera seus arquivos de configuração à mão nem depende de `npm install`. Para remover: `/plugin uninstall compress-token`.
 
 Em versões do Claude Code anteriores à 2.1.275, use dois comandos:
 
@@ -50,7 +50,7 @@ npm run setup
 
 ## O que é
 
-Compress-token é um servidor MCP (Model Context Protocol) que expõe ferramentas para agentes de IA reduzirem drasticamente o consumo de tokens ao lidar com arquivos grandes, logs extensos e históricos longos de conversa — mais um hook que comprime saídas longas de terminal sem ninguém pedir.
+Compress-token é um servidor MCP (Model Context Protocol) com ferramentas para agentes de IA lerem menos: estrutura de arquivos em vez do arquivo inteiro, resumo de CSV e JSON, imagens menores. No Claude Code, um hook também comprime saídas de terminal e buscas sem ninguém pedir, e um comando mostra para onde vão os seus tokens.
 
 | Ferramenta | Descrição |
 |---|---|
@@ -59,7 +59,7 @@ Compress-token é um servidor MCP (Model Context Protocol) que expõe ferramenta
 | `session_budget` | Estima uso do contexto e avisa quando a compactação automática é iminente; com `autoCompress=true` comprime proativamente para evitar a espera |
 | `compress_image` | Redimensiona e comprime imagens (JPG, PNG, WebP, GIF, TIFF, AVIF) — reduz tokens de visão |
 | `compress_stacktrace` | Remove frames de node_modules e bibliotecas, mantém só o código do usuário |
-| `compress_csv` | Resume CSV em shape, tipos, estatísticas e amostra — sem enviar o arquivo inteiro |
+| `compress_csv` | Resume CSV em shape, tipos, estatísticas e amostra |
 | `compress_json` | Remove nulos, trunca strings longas e limita arrays de JSONs extensos |
 | `token_savings_report` | Relatório de tokens economizados na sessão e no histórico |
 
@@ -67,7 +67,7 @@ Compress-token é um servidor MCP (Model Context Protocol) que expõe ferramenta
 
 ## Semantic cache (v1.4.0)
 
-Economia **100%** em repetições. Reaproveita respostas já computadas quando o prompt é semanticamente parecido.
+Reaproveita respostas já computadas quando o prompt é semanticamente parecido, em vez de refazer a busca e a análise.
 
 | Tool | Quando usar |
 |---|---|
@@ -102,7 +102,18 @@ Gera `~/.compress-token-dashboard.html` — página estática auto-contida com:
 - Tokens economizados, requisições, tokens originais acumulados
 - Economia estimada em USD/BRL (preços oficiais de Opus 4.7, Sonnet 4.5, Haiku 5.5, GPT-4o, GPT-4o mini)
 - Taxa média de compressão com barra visual
-- Dark/light mode automático, zero dependências externas, serve como material de divulgação
+- Dark/light mode automático, zero dependências externas
+
+---
+
+## Diagnóstico: para onde vão seus tokens
+
+```
+/compress-token:diagnostico              # no Claude Code, com o plugin
+compress-token-diagnostico --dias 30     # no terminal, com o pacote npm
+```
+
+Lê o histórico do Claude Code no seu computador e mostra a entrada e a saída informadas pela API, o que cada ferramenta devolve, quanto a compressão automática tira disso e o que fazer para gastar menos. O relatório só tem totais, e nada é enviado. `--json` devolve os mesmos números em JSON.
 
 ---
 
@@ -111,6 +122,7 @@ Gera `~/.compress-token-dashboard.html` — página estática auto-contida com:
 | Evento | Comportamento |
 |---|---|
 | `Bash` e `PowerShell` | Saídas acima de 4 mil caracteres chegam comprimidas ao agente quando a economia passa de 20%. |
+| `Grep` e buscas no terminal | O caminho repetido em cada linha vira um cabeçalho `▸ arquivo`, com os resultados abaixo. Nenhum resultado é perdido. |
 | `Read` | O conteúdo nunca muda. Em arquivo grande lido inteiro, sugere `smart_read`. |
 
 O que a compressão faz:
@@ -119,7 +131,7 @@ O que a compressão faz:
 - remove cores e estados intermediários de barras de progresso;
 - em logs com mais de 300 linhas, omite o meio e mantém início, fim, erros, avisos e stack traces.
 
-Código, tabelas, CSV e listas de ids passam intactos. Comandos que falham e saídas acima de 30 mil caracteres, que o próprio Claude Code já guarda em arquivo, também não são alterados.
+Código, tabelas, CSV e listas de ids não perdem nenhuma linha. Comandos que falham e saídas acima de 30 mil caracteres, que o próprio Claude Code já guarda em arquivo, também não são alterados.
 
 **Original:** fica em `~/.compress-token/outputs`, só na sua máquina, e é apagado depois de um dia, na compressão seguinte. Ele pode conter o mesmo que seus comandos mostram, inclusive segredos.
 
@@ -127,20 +139,23 @@ Código, tabelas, CSV e listas de ids passam intactos. Comandos que falham e sa�
 
 ---
 
-## Economia esperada
+## Economia medida
 
-| Tipo de conteúdo | Economia típica |
+**Automática, sem mudar nada no seu uso:** 1,6% de tudo o que as ferramentas devolveram em 30 dias de uso intenso em um computador (76 conversas, 10,6 mil chamadas). A maior parte vem das buscas, que ficam 35% menores quando há caminhos repetidos. Logs repetitivos encolhem muito mais, mas são raros no dia a dia.
+
+**Com as ferramentas, em 215 arquivos de código com mais de 250 linhas de um sistema em produção:**
+
+| Leitura com `smart_read` | Economia sobre o arquivo inteiro |
 |---|---|
-| Logs com repetições / ANSI | 60–80% |
-| Código com comentários | 20–40% |
-| Texto longo / histórico | pouca: só espaços e linhas vazias |
-| Re-leitura de arquivo sem mudanças | 100% |
-| Contexto de sessão longa (session_budget) | evita ~1 min de espera |
-| Outline de arquivo > 250 linhas | até 85% |
-| Imagens (tokens de visão) | 50–90% |
-| Stack traces com node_modules | 60–80% |
-| CSVs grandes | 90–99% |
-| JSONs com nulos e arrays grandes | 40–80% |
+| `outline` (só a estrutura) | 91% |
+| `full` (sem comentários de linha inteira) | 8% |
+| Reler um arquivo que não mudou | quase 100% |
+
+O `outline` ajuda quando basta a estrutura ou um trecho. Se depois o arquivo inteiro for lido, não há economia. Em imagens o ganho depende do arquivo. As ferramentas de CSV, JSON, stack trace e texto recebem o conteúdo já na conversa: só compensam quando o resultado menor vai ser reaproveitado, por exemplo em um arquivo ou em outro agente.
+
+**O que mais pesa é o tamanho da conversa.** Nesse mesmo uso, 97,7% dos tokens eram a conversa sendo relida do cache a cada chamada. Abrir uma conversa nova para cada assunto e desligar plugins que você não usa reduz mais do que qualquer compressão. O [diagnóstico](#diagnóstico-para-onde-vão-seus-tokens) mostra os seus números.
+
+Contagens de ferramentas são estimativas de 4 caracteres por token; as de entrada e saída vêm da API.
 
 ---
 
