@@ -5,10 +5,10 @@
   "description": "Servidor MCP para economia de tokens em agentes de IA — F7 Brasil",
   "type": "module",
   "bin": {
-    "compress-token": "./build/index.js",
-    "compress-token-hook-filter": "./build/hook-filter.js",
-    "compress-token-dashboard": "./build/dashboard.js",
-    "compress-token-setup": "./scripts/setup.mjs"
+    "compress-token": "build/index.js",
+    "compress-token-hook-filter": "build/hook-filter.js",
+    "compress-token-dashboard": "build/dashboard.js",
+    "compress-token-setup": "scripts/setup.mjs"
   },
   "main": "./build/index.js",
   "scripts": {
@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/f7brasil/Compress-token"
+    "url": "git+https://github.com/f7brasil/Compress-token.git"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
