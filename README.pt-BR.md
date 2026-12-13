@@ -46,17 +46,17 @@ Em versões do Claude Code anteriores à 2.1.275, use `/plugin marketplace add F
 
 ## O que medimos
 
-**Conversa longa, com e sem o resumo automático.** Um par de conversas de 20 mensagens num projeto público (commander.js), Claude Sonnet 5.5. Os dois lados fizeram o trabalho: 17 de 18 notas certas, 18 de 18 seguindo a regra combinada no início, e os dois ainda lembraram dos combinados no fim depois do resumo.
+**Conversa longa: 15% mais barata, mesmas respostas.** A mesma conversa de 20 mensagens num projeto público (commander.js), três rodadas de cada lado, Claude Sonnet 5.5. Médias, com a menor e a maior rodada:
 
 | | Claude Code padrão | Com compress-token |
 |---|---|---|
-| Custo | US$ 2,82 | US$ 2,43 (**−14%**) |
-| Tokens de entrada | 9,66 mi | 5,07 mi (**−48%**) |
-| Chamadas | 57 | 57 |
-| Resumos | 1 | 2 |
-| Notas certas | 17/18 | 17/18 |
+| Custo | US$ 2,84 (2,82–2,88) | US$ 2,41 (2,40–2,43), **−15%** |
+| Tokens de entrada | 9,61 mi (9,50–9,68) | 5,05 mi (5,05–5,07), **−47%** |
+| Resumos por conversa | 1 | 2 |
+| Notas certas | 17 de 18 em toda rodada | 17 de 18 em toda rodada |
+| Seguiu a regra combinada no início | 18 de 18 | 18 de 18 |
 
-O custo cai menos que a entrada porque reler do cache é barato. **Isto é um par, não uma média** — um segundo par foi interrompido quando a cota de 5 horas da conta acabou e foi descartado, em vez de contado. Dá para repetir: `node bench/longa.mjs --turnos 18` (cerca de US$ 5).
+O custo cai menos que a entrada porque reler do cache é barato. A economia vem de resumir em 200 mil tokens, um ajuste do próprio Claude Code que o plugin liga para você. É um tipo só de conversa, montada para ser longa: a sua vai variar, e uma que nunca passa de 200 mil tokens não economiza nada aqui.
 
 **Tarefas curtas: nenhuma diferença.** Três tarefas reais, cinco rodadas de cada lado, as 30 certas. O custo com o plugin foi 0,6% maior, dentro da variação normal (intervalo de 95%: de −3,9% a +5,4%).
 
