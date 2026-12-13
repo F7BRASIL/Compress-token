@@ -49,7 +49,7 @@ test('sem a biblioteca de imagem, compress_image diz como instalar', async (t) =
 
 test('hook do plugin comprime sozinho, sem npm install', (t) => {
   const home = tempHome(t);
-  const script = path.relative(ROOT, path.join(installedCopy(home), 'dist', 'hook.cjs'));
+  const script = path.join(installedCopy(home), 'dist', 'hook.cjs');
   const payload = { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'x' }, tool_response: { stdout: 'linha igual a outra\n'.repeat(500), stderr: '' } };
   const r = runScript(script, testEnv(home), JSON.stringify(payload));
   assert.match(JSON.parse(r.out).hookSpecificOutput.updatedToolOutput.stdout, /repetições/);

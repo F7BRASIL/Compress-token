@@ -19,7 +19,7 @@
   "scripts": {
     "build": "tsc",
     "build:plugin": "node scripts/build-plugin.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build && node --test",
     "prepare": "npm run build",
     "dev": "tsc --watch",
     "setup": "npm run build && node scripts/setup.mjs",

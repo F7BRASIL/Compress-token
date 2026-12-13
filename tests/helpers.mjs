@@ -48,7 +48,7 @@ export function pathWith(...dirs) {
 }
 
 export function runScript(rel, env, input) {
-  const r = spawnSync(process.execPath, [path.join(ROOT, rel)], { env, input: input ?? '', encoding: 'utf8', timeout: 60_000 });
+  const r = spawnSync(process.execPath, [path.resolve(ROOT, rel)], { env, input: input ?? '', encoding: 'utf8', timeout: 60_000 });
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
 
