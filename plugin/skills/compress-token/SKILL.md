@@ -1,36 +1,36 @@
 ---
 name: compress-token
-description: Regras para economizar tokens com o servidor MCP compress-token. Use ao ler arquivos grandes (smart_read) ou ao trabalhar com CSVs, JSONs, imagens e respostas que se repetem.
+description: Rules for saving tokens with the compress-token MCP server. Use when reading large files (smart_read) or working with CSVs, JSON, logs, images and questions that repeat.
 ---
 
 # Compress-token
 
-## Leitura de arquivos
+## Reading files
 
-- Em arquivo com mais de 100 linhas, comece por `smart_read` em modo `outline` e leia só o trecho necessário com `slice`, que devolve o texto exato com os números de linha.
-- Antes de editar, leia o trecho com a ferramenta nativa: o modo `full` remove comentários e não serve de base para edição.
+- For files over 100 lines, start with `smart_read` in `outline` mode and read only the section you need with `slice`, which returns the exact text with line numbers.
+- Before editing, read the section with the native tool: `full` mode drops comments and is not a basis for edits.
 
-## Saída de terminal
+## Terminal output
 
-- Saídas longas de Bash e PowerShell já chegam comprimidas. Não as passe por `compress_context`.
-- Se faltar um detalhe, o aviso `[compress-token: ...]` traz o caminho do original. Busque nele só o que precisa.
+- In Claude Code, long Bash and PowerShell output already arrives compressed. Do not pass it through `compress_context`.
+- If a detail is missing, the `[compress-token: ...]` note has the path of the original. Search it for just what you need.
 
-## CSV, JSON, logs e stack traces em arquivo
+## CSV, JSON, logs and stack traces in files
 
-Passe `filePath` para `compress_csv`, `compress_json`, `compress_context` ou `compress_stacktrace` em vez de abrir o
-arquivo: só o resumo entra na conversa. Com `text`, o conteúdo já foi gasto, e reenviá-lo custa mais. Use assim só
-quando o resultado menor for ser reaproveitado, por exemplo em um arquivo ou em outro agente.
+Pass `filePath` to `compress_csv`, `compress_json`, `compress_context` or `compress_stacktrace` instead of opening the
+file: only the summary enters the conversation. With `text`, the content has already been paid for, and sending it again
+costs more. Use that only when the smaller result will be reused, such as in a file or by another agent.
 
-## Perguntas que se repetem
+## Questions that repeat
 
-Se a pergunta pode já ter sido respondida (FAQ, rotinas sem efeito colateral), chame `cache_get` antes de buscar.
-Se não achar, responda e grave com `cache_set`, com `tags` que ajudem a próxima busca. Não use o cache para dados
-que mudam, como preços e status de serviços, sem conferir a fonte.
+If the question may have been answered before (FAQ, routines with no side effects), call `cache_get` before searching.
+If there is no hit, answer and save it with `cache_set`, with `tags` that help the next search. Do not use the cache for
+data that changes, such as prices and service status, without checking the source.
 
-## Outras ferramentas
+## Other tools
 
-| Ferramenta | Quando usar |
+| Tool | When to use |
 |---|---|
-| `compress_image` | Reduzir uma imagem antes de lê-la |
-| `/compress-token:xray` | Sugira ao usuário do Claude Code quando ele perguntar por que gasta tantos tokens |
-| `token_savings_report` | Quando o usuário pedir o relatório de economia |
+| `compress_image` | Shrink an image before reading it |
+| `/compress-token:xray` | Suggest it to Claude Code users who ask why they spend so many tokens |
+| `token_savings_report` | When the user asks for the savings report |
