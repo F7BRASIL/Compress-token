@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gera a parte derivada de plugin/: servidor e hook em arquivo único, sem node_modules, mais a skill e a versão.
+ * Gera a parte derivada de plugin/: servidor, hook e diagnóstico em arquivo único, sem node_modules, mais a skill e a versão.
  * O resultado vai para o git, porque o Claude Code instala o plugin copiando a pasta, sem rodar npm.
  */
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ const at = (...p) => path.join(ROOT, ...p);
 
 await build({
   absWorkingDir: ROOT,
-  entryPoints: { server: 'src/index.ts', hook: 'src/hook-filter.ts' },
+  entryPoints: { server: 'src/index.ts', hook: 'src/hook-filter.ts', diagnostico: 'src/diagnostico.ts' },
   outdir: 'plugin/dist',
   outExtension: { '.js': '.cjs' },
   bundle: true,

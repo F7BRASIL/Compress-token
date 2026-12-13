@@ -55,8 +55,17 @@ test('hook do plugin comprime sozinho, sem npm install', (t) => {
   assert.match(JSON.parse(r.out).hookSpecificOutput.updatedToolOutput.stdout, /repetições/);
 });
 
+test('diagnóstico do plugin funciona sozinho, e a skill chama o arquivo certo', (t) => {
+  const home = tempHome(t);
+  const plugin = installedCopy(home);
+  const skill = fs.readFileSync(path.join(plugin, 'skills', 'diagnostico', 'SKILL.md'), 'utf8');
+  const file = /\$\{CLAUDE_PLUGIN_ROOT\}\/([\w./-]+)/.exec(skill)?.[1];
+  const r = runScript(path.relative(ROOT, path.join(plugin, file)), testEnv(home));
+  assert.match(r.out, /Nenhuma conversa/);
+});
+
 test('arquivos gerados do plugin estão em dia com o código', () => {
-  const files = ['dist/server.cjs', 'dist/hook.cjs', 'skills/compress-token/SKILL.md', '.claude-plugin/plugin.json'];
+  const files = ['dist/server.cjs', 'dist/hook.cjs', 'dist/diagnostico.cjs', 'skills/compress-token/SKILL.md', '.claude-plugin/plugin.json'];
   const snapshot = () => files.map((f) => fs.readFileSync(path.join(PLUGIN, f), 'utf8').replaceAll('\r\n', '\n'));
   const before = snapshot();
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-plugin.mjs')]);
