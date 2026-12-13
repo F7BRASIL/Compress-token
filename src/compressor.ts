@@ -5,7 +5,7 @@ function stripAnsi(text: string): string {
 }
 
 // Partes variáveis de uma linha de log (horário, ids, números) — ignoradas ao comparar repetições.
-const TIME_PATTERNS: RegExp[] = [
+export const TIME_PATTERNS: RegExp[] = [
   /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?/g, // ISO / 2026-12-11 10:00:01
   /\d{2}\/[A-Za-z]{3}\/\d{4}:\d{2}:\d{2}:\d{2}(?: [+-]\d{4})?/g, // nginx 10/Dec/2026:02:59:13 +0000
   /\b[A-Z][a-z]{2} +\d{1,2} \d{2}:\d{2}:\d{2}\b/g, // syslog Dec 11 10:00:01
@@ -46,9 +46,9 @@ function repeatNote(count: number, lines: string[], lastLine: string): string {
 
 // Junta repetições consecutivas — linha igual OU igual a menos de horário/ids/números — e blocos repetidos
 // de até 4 linhas (ex.: ping/pong alternado). Mostra a 1ª ocorrência e o intervalo de horário.
-function collapseDuplicateLines(text: string): string {
+export function collapseDuplicateLines(text: string, keyOf: (line: string) => string = normalizeLogLine): string {
   const lines = text.split('\n');
-  const norm = lines.map(normalizeLogLine);
+  const norm = lines.map(keyOf);
   const result: string[] = [];
   let i = 0;
   while (i < lines.length) {

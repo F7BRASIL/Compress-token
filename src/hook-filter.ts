@@ -1,136 +1,93 @@
 #!/usr/bin/env node
 /**
- * Hook CLI do compress-token.
+ * Hook do compress-token para o Claude Code. Lê o evento pelo stdin e responde em JSON pelo stdout.
  *
- * Instalado como `compress-token-hook-filter` via bin. Lê o payload JSON do
- * hook pelo stdin, decide o que fazer com base em `hook_event_name` e imprime
- * `additionalContext` via stdout. NUNCA bloqueia ou modifica o fluxo —
- * apenas injeta nudges e relatórios. Falha silenciosa pra não derrubar sessão.
+ *   - PostToolUse (Bash/PowerShell): troca saídas longas pela versão comprimida antes de o agente ler.
+ *     O original fica em ~/.compress-token/outputs por um dia. Desliga com COMPRESS_TOKEN_AUTO=off.
+ *   - PostToolUse (Read): em arquivo grande lido inteiro, sugere smart_read. Nunca altera o conteúdo,
+ *     porque o agente precisa do texto exato para editar.
+ *   - Stop: relatório de economia.
  *
- * Eventos suportados:
- *   - UserPromptSubmit: se o prompt tem paste gigante, sugere compress_context.
- *   - PostToolUse (Read/Bash/Grep): se o output excede o limite, sugere smart_read.
- *   - Stop: imprime o relatório de economia da sessão.
+ * Em qualquer falha não responde nada, e o Claude Code segue com a saída original.
  */
 import { readFileSync } from 'fs';
-import { loadStats } from './metrics.js';
+import { estimateTokens, loadStats, recordRaw } from './metrics.js';
+import { saveOriginal } from './outputStore.js';
+import { compressTerminal } from './terminalCompressor.js';
 
-const LARGE_PROMPT_CHARS = 5000;
-const LARGE_TOOL_OUTPUT_CHARS = 3000;
+const MIN_TERMINAL_CHARS = 4000;
+const MIN_SAVING = 0.2;
+const LARGE_READ_CHARS = 20_000;
 
 interface HookPayload {
   hook_event_name?: string;
-  prompt?: string;
   tool_name?: string;
-  tool_input?: Record<string, unknown>;
-  tool_response?: { content?: unknown; stdout?: string; output?: string };
-}
-
-function readStdin(): string {
-  try {
-    return readFileSync(0, 'utf-8');
-  } catch {
-    return '';
-  }
-}
-
-function emit(eventName: string, context: string): void {
-  if (!context) return;
-  const payload = {
-    hookSpecificOutput: {
-      hookEventName: eventName,
-      additionalContext: context,
-    },
+  tool_input?: { command?: string };
+  tool_response?: {
+    stdout?: string;
+    stderr?: string;
+    isImage?: boolean;
+    file?: { content?: string; numLines?: number; totalLines?: number };
   };
-  /* Claude Code lê stdout JSON do hook; se não for JSON válido, trata como texto plano. */
-  process.stdout.write(JSON.stringify(payload));
 }
 
-function emitPlain(text: string): void {
-  if (text) process.stdout.write(text);
+function emit(output: Record<string, unknown>): void {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', ...output } }));
 }
 
-function toolOutputText(payload: HookPayload): string {
-  const r = payload.tool_response;
-  if (!r) return '';
-  if (typeof r.output === 'string') return r.output;
-  if (typeof r.stdout === 'string') return r.stdout;
-  if (typeof r.content === 'string') return r.content;
-  if (Array.isArray(r.content)) {
-    return r.content
-      .map((c: unknown) => {
-        if (c && typeof c === 'object' && 'text' in c) return String((c as { text: unknown }).text ?? '');
-        return '';
-      })
-      .join('\n');
-  }
-  return '';
+function handleTerminal(payload: HookPayload): void {
+  if (/^(off|0|false)$/i.test(process.env.COMPRESS_TOKEN_AUTO ?? '')) return;
+  const response = payload.tool_response;
+  if (!response || response.isImage) return;
+  // O agente está consultando um original guardado: precisa vir inteiro.
+  if (/\.compress-token[\\/]outputs/.test(payload.tool_input?.command ?? '')) return;
+
+  const stdout = response.stdout ?? '';
+  const stderr = response.stderr ?? '';
+  const original = stdout && stderr ? `${stdout}\n--- stderr ---\n${stderr}` : stdout + stderr;
+  if (original.length < MIN_TERMINAL_CHARS) return;
+
+  const result = { stdout: compressTerminal(stdout), stderr: compressTerminal(stderr) };
+  const size = result.stdout.length + result.stderr.length;
+  if (size > original.length * (1 - MIN_SAVING)) return;
+
+  const file = saveOriginal(original);
+  const note = `[compress-token: saída comprimida de ~${estimateTokens(original)} para ~${Math.ceil(size / 4)} tokens. Original completo: ${file}]\n`;
+  const target = result.stdout !== stdout ? 'stdout' : 'stderr';
+  result[target] = note + result[target];
+  recordRaw(original, result.stdout + result.stderr);
+  emit({ updatedToolOutput: { ...response, ...result } });
 }
 
-function handleUserPromptSubmit(payload: HookPayload): void {
-  const prompt = payload.prompt ?? '';
-  if (prompt.length < LARGE_PROMPT_CHARS) return;
-  const pastedBlocks = (prompt.match(/<pasted_content[^>]*>[\s\S]*?<\/pasted_content>/g) ?? [])
-    .filter((b) => b.length > LARGE_PROMPT_CHARS);
-  if (!pastedBlocks.length && prompt.length < LARGE_PROMPT_CHARS * 2) return;
-  const biggest = pastedBlocks.length
-    ? pastedBlocks.reduce((a, b) => (a.length >= b.length ? a : b))
-    : prompt;
-  const estTokens = Math.ceil(biggest.length / 4);
-  emit(
-    'UserPromptSubmit',
-    `[compress-token] Paste grande detectado (~${estTokens} tokens). ` +
-      `Considere rodar \`compress_context\` ou \`compress_stacktrace\`/\`compress_csv\`/\`compress_json\` ` +
-      `conforme o tipo antes de processar.`,
-  );
+function handleRead(payload: HookPayload): void {
+  const file = payload.tool_response?.file;
+  if (!file?.content || file.content.length < LARGE_READ_CHARS) return;
+  if ((file.numLines ?? 0) < (file.totalLines ?? 0)) return;
+  emit({
+    additionalContext:
+      `[compress-token] Esta leitura custou ~${estimateTokens(file.content)} tokens. Em arquivos grandes, ` +
+      'comece por `smart_read` em modo outline e leia só o trecho necessário.',
+  });
 }
 
-function handlePostToolUse(payload: HookPayload): void {
-  const tool = payload.tool_name ?? '';
-  if (!/^(Read|Bash|Grep)$/.test(tool)) return;
-  const output = toolOutputText(payload);
-  if (output.length < LARGE_TOOL_OUTPUT_CHARS) return;
-  const estTokens = Math.ceil(output.length / 4);
-  const hint =
-    tool === 'Read'
-      ? `use \`smart_read\` (modo outline p/ visão geral ou slice pra trecho específico)`
-      : `passe o output por \`compress_context\` antes de reutilizar`;
-  emit(
-    'PostToolUse',
-    `[compress-token] ${tool} devolveu ~${estTokens} tokens. Pra próxima: ${hint}.`,
-  );
-}
-
-function handleStop(_payload: HookPayload): void {
+function handleStop(): void {
   const stats = loadStats();
   if (stats.totalRequests === 0) return;
-  const lines = [
-    '',
-    '📈 compress-token — economia acumulada',
-    `   Requisições: ${stats.totalRequests} · ` +
+  process.stdout.write(
+    '\n📈 compress-token — economia acumulada\n' +
+      `   Requisições: ${stats.totalRequests} · ` +
       `Tokens originais: ${stats.totalOriginalTokens.toLocaleString('pt-BR')} · ` +
-      `Economizados: ${stats.totalSavedTokens.toLocaleString('pt-BR')} (${stats.averageSavingPercent}%)`,
-    '',
-  ].join('\n');
-  emitPlain(lines);
+      `Economizados: ${stats.totalSavedTokens.toLocaleString('pt-BR')} (${stats.averageSavingPercent}%)\n`,
+  );
 }
 
-function main(): void {
-  let payload: HookPayload = {};
-  try {
-    const raw = readStdin();
-    if (raw.trim()) payload = JSON.parse(raw);
-  } catch {
-    return;
+try {
+  const payload = JSON.parse(readFileSync(0, 'utf-8')) as HookPayload;
+  if (payload.hook_event_name === 'Stop') handleStop();
+  else if (payload.hook_event_name === 'PostToolUse') {
+    if (payload.tool_name === 'Bash' || payload.tool_name === 'PowerShell') handleTerminal(payload);
+    else if (payload.tool_name === 'Read') handleRead(payload);
   }
-  const event = payload.hook_event_name ?? '';
-  try {
-    if (event === 'UserPromptSubmit') return handleUserPromptSubmit(payload);
-    if (event === 'PostToolUse') return handlePostToolUse(payload);
-    if (event === 'Stop') return handleStop(payload);
-  } catch {
-    /* silencioso — hook nunca derruba a sessão */
-  }
+} catch {
+  /* falha do hook nunca atrapalha a sessão */
 }
-
-main();
