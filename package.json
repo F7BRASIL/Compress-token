@@ -2,7 +2,7 @@
   "name": "compress-token",
   "version": "1.5.2",
   "mcpName": "io.github.F7BRASIL/compress-token",
-  "description": "Servidor MCP para economia de tokens em agentes de IA — F7 Brasil",
+  "description": "See where your AI coding tokens go, then cut the waste automatically.",
   "type": "module",
   "bin": {
     "compress-token": "build/index.js",
@@ -11,6 +11,11 @@
     "compress-token-setup": "scripts/setup.mjs"
   },
   "main": "./build/index.js",
+  "files": [
+    "build",
+    "scripts",
+    "README.pt-BR.md"
+  ],
   "scripts": {
     "build": "tsc",
     "build:plugin": "node scripts/build-plugin.mjs",
@@ -27,7 +32,10 @@
     "tokens",
     "compression",
     "claude",
+    "claude-code",
+    "codex",
     "cursor",
+    "token-usage",
     "vscode",
     "ai"
   ],

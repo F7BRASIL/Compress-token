@@ -1,12 +1,12 @@
 {
   "name": "f7brasil",
-  "description": "Plugins da F7 Brasil para o Claude Code",
+  "description": "Claude Code plugins by F7 Brasil",
   "owner": { "name": "F7 Brasil" },
   "plugins": [
     {
       "name": "compress-token",
       "source": "./plugin",
-      "description": "Economia de tokens: comprime saídas longas de terminal e lê arquivos grandes por partes."
+      "description": "See where your AI coding tokens go, then cut the waste automatically."
     }
   ]
 }

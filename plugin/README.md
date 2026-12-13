@@ -1,17 +1,16 @@
 # compress-token
 
-Plugin da F7 Brasil para o Claude Code gastar menos tokens.
+See where your AI coding tokens go, then cut the waste automatically. A Claude Code plugin by F7 Brasil.
 
 ```
 /plugin install compress-token --marketplace F7BRASIL/Compress-token
 ```
 
-- **Resumo da conversa:** na primeira vez, liga o resumo automático do Claude Code em 200 mil tokens e avisa você. Respeita quem já escolheu um tamanho. Para desfazer: `/autocompact auto`.
-- **Automático:** saídas longas de Bash e PowerShell chegam comprimidas ao Claude. Linhas repetidas são juntadas e logs longos perdem o meio, mantendo erros e avisos. Em buscas, o caminho repetido vira um cabeçalho por arquivo. Código, tabelas e listas não perdem nenhuma linha.
-- **Aviso:** aos 200 mil tokens de conversa, lembra você de resumir ou abrir outra.
-- **Diagnóstico:** `/compress-token:diagnostico` mostra para onde vão seus tokens e o que fazer. Lê só o histórico local.
-- **Sob demanda:** ferramentas como `smart_read`, `compress_csv` e `compress_json`.
+- **Conversation summary:** the first time, it turns on Claude Code's automatic summary at 200,000 tokens and tells you. If you already chose a size, nothing changes. To undo: `/autocompact auto`.
+- **Terminal and searches:** repeated lines are merged, long logs lose the middle but keep errors and warnings, and search results are grouped by file. Code, tables and lists never lose a line.
+- **X-ray:** `/compress-token:xray` shows where your tokens go. It only reads local history.
+- **On demand:** tools such as `smart_read`, `compress_csv` and `compress_json`.
 
-A saída original fica em `~/.compress-token/outputs`, só na sua máquina, e expira em um dia. Ela pode conter o mesmo que seus comandos mostram, inclusive segredos.
+The original of a shortened output stays in `~/.compress-token/outputs`, only on your machine, for one day. It may contain whatever your commands print, including secrets.
 
-Para desligar a compressão automática, defina `COMPRESS_TOKEN_AUTO=off`. Requer Node.js 18 ou mais novo.
+`COMPRESS_TOKEN_AUTO=off` turns off all automatic behavior. Requires Node.js 18 or newer.
