@@ -6,11 +6,13 @@
  *     Quando algo é omitido, o original fica em ~/.compress-token/outputs por um dia.
  *   - PostToolUse (Read): em arquivo grande lido inteiro, sugere smart_read. Nunca altera o conteúdo,
  *     porque o agente precisa do texto exato para editar.
+ *   - SessionStart: na primeira vez, liga o resumo automático da conversa (autoCompactSetup.ts).
  *   - Stop: avisa o usuário quando a conversa fica longa (longConversation.ts).
  *
  * COMPRESS_TOKEN_AUTO=off desliga tudo. Em qualquer falha não responde nada, e o Claude Code segue com a saída original.
  */
 import { readFileSync } from 'fs';
+import { enableAutoCompact } from './autoCompactSetup.js';
 import { autoCompress, type ToolResponse } from './autoCompress.js';
 import { longConversationNotice } from './longConversation.js';
 import { estimateTokens, recordSaved } from './metrics.js';
@@ -61,17 +63,22 @@ function handleRead(payload: HookPayload): void {
   });
 }
 
+/** Mensagem que só o usuário vê. */
+function notify(systemMessage: string | null): void {
+  if (systemMessage) process.stdout.write(JSON.stringify({ systemMessage }));
+}
+
 function handleStop(payload: HookPayload): void {
   if (!payload.session_id || !payload.transcript_path) return;
-  const systemMessage = longConversationNotice(payload.session_id, payload.transcript_path);
-  if (systemMessage) process.stdout.write(JSON.stringify({ systemMessage }));
+  notify(longConversationNotice(payload.session_id, payload.transcript_path));
 }
 
 try {
   const payload = JSON.parse(readFileSync(0, 'utf-8')) as HookPayload;
   if (/^(off|0|false)$/i.test(process.env.COMPRESS_TOKEN_AUTO ?? '')) {
     /* desligado pelo usuário */
-  } else if (payload.hook_event_name === 'Stop') handleStop(payload);
+  } else if (payload.hook_event_name === 'SessionStart') notify(enableAutoCompact());
+  else if (payload.hook_event_name === 'Stop') handleStop(payload);
   else if (payload.hook_event_name === 'PostToolUse') {
     const tool = payload.tool_name ?? '';
     if (tool === 'Read') handleRead(payload);

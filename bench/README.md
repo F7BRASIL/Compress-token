@@ -51,6 +51,27 @@ Claude Sonnet 5.5, cinco rodadas de cada lado, 30 execuções. Médias por execu
 
 Custo com o plugin: +0,6%, com intervalo de 95% entre −3,9% e +5,4%. Ou seja, nenhuma diferença detectável.
 
-São tarefas curtas, e nelas o Claude já evita saídas longas e não chegou a usar as ferramentas do servidor. O teste não mede conversas longas, onde está a maior parte do gasto.
+São tarefas curtas, e nelas o Claude já evita saídas longas e não chegou a usar as ferramentas do servidor. Conversas longas, onde está a maior parte do gasto, têm um teste próprio, abaixo.
+
+## Conversa longa
+
+```bash
+node bench/longa.mjs --conferir     # mostra o tamanho, sem gastar cota
+node bench/longa.mjs --turnos 18    # um par de conversas: cerca de US$ 5
+```
+
+Vinte mensagens na mesma conversa: combinados no início, 18 lotes de arquivos para ler e anotar, e no fim uma pergunta sobre os combinados. "Sem" é o Claude Code padrão; "com" é o plugin com resumo automático em 200 mil tokens.
+
+| 13/12/2026, um par | Sem | Com |
+|---|---|---|
+| Custo (US$) | 2,82 | 2,43 (−14%) |
+| Entrada (tokens) | 9.658.651 | 5.069.465 (−48%) |
+| Chamadas | 57 | 57 |
+| Resumos | 1 | 2 |
+| Notas certas | 17/18 | 17/18 |
+| Seguiu a regra combinada | 18/18 | 18/18 |
+| Lembrou dos combinados no fim | sim | sim |
+
+É um par só, com uma conversa montada para ser longa. Falta repetir para saber quanto o resultado varia.
 
 Cada execução nova grava um JSON em `bench/resultados/`, que fica só na sua máquina, com `-parcial` no nome quando foi interrompida.

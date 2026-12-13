@@ -2,6 +2,7 @@
 /**
  * Instala os hooks do compress-token no settings.json do Claude Code:
  *   - PostToolUse (Bash|PowerShell|Grep|Read): comprime saídas de terminal e buscas
+ *   - SessionStart: na primeira conversa, liga o resumo automático em 200 mil tokens
  *   - Stop: avisa quando a conversa fica longa
  *
  * Pode rodar de novo à vontade: troca entradas antigas do compress-token e não toca nas alheias.
@@ -25,6 +26,7 @@ function main() {
     removeOwnHooks(settings);
     settings.hooks ??= {};
     (settings.hooks.PostToolUse ??= []).push({ matcher: 'Bash|PowerShell|Grep|Read', hooks });
+    (settings.hooks.SessionStart ??= []).push({ matcher: 'startup', hooks });
     (settings.hooks.Stop ??= []).push({ hooks });
   });
   console.log(`[compress-token] hooks ${changed ? 'instalados' : 'já instalados'} em ${CLAUDE_SETTINGS}`);

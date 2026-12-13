@@ -47,11 +47,13 @@ Reads the Claude Code history on your computer and shows the input and output re
 
 ## Automatic compression in Claude Code
 
+**Automatic conversation summary.** Every call re-reads the whole conversation, and on 1M-token models Claude Code by default only compacts near 370,000 tokens. On the first conversation, Compress-token writes `"autoCompactWindow": 200000` to your `settings.json`, once, with a copy in `settings.json.compress-token.bak`, and tells you. Compaction then happens between 160,000 and 200,000 tokens. If you already chose a size or turned compaction off, nothing changes. To go back, type `/autocompact auto` or delete that line; it is not turned on again. Uninstalling does not remove the line.
+
 Bash and PowerShell output over 4,000 characters reaches the agent compressed when that saves at least 20%. Repeated lines are merged, and logs over 300 lines lose their middle but keep errors, warnings and stack traces. In `Grep` results and terminal searches, the path repeated on every line becomes one `▸ file` header, with no match lost. Code, tables, CSV and id lists never lose a line.
 
 The original output stays on your machine in `~/.compress-token/outputs` and is deleted after one day, on the next compression. It may contain whatever your commands print, including secrets. At 200,000 tokens of conversation, and every 100,000 after that, you get a notice (in Portuguese) that it is time to compact or start a new one. The notice does not enter the agent's context.
 
-Set `COMPRESS_TOKEN_AUTO=off` to disable both.
+Set `COMPRESS_TOKEN_AUTO=off` to disable both. Set it before the first conversation to also skip the automatic summary.
 
 ---
 
@@ -89,9 +91,18 @@ The tool list takes about 830 tokens in clients that load all of it.
 
 `outline` helps when the structure or one section is enough. If the whole file is read afterwards, nothing is saved. For CSV, JSON, logs and images the gain depends on the file.
 
+**In a long conversation, with the automatic summary:** 14% lower cost and 48% less input, with the same quality. This was a single pair of 20-message conversations on Claude Sonnet 5.5, so it is a first result, not an average. Cost drops less than input because reading from cache is cheap.
+
+| | Default Claude Code | With Compress-token |
+|---|---|---|
+| Cost | US$ 2.82 | US$ 2.43 |
+| Input | 9.66 million | 5.07 million |
+| Correct answers | 17 of 18 | 17 of 18 |
+| Remembered what was agreed at the start | yes | yes |
+
 **On short tasks, cost does not change.** We ran three real tasks five times with and five times without the plugin, on Claude Sonnet 5.5. All 30 runs got the right answer, and cost with the plugin was 0.6% higher, within normal variation (95% interval: −3.9% to +5.4%). You can repeat it with the [benchmark in the repository](./bench/README.md) (in Portuguese).
 
-**Conversation length matters most.** In that same usage, 97.7% of tokens were the conversation being re-read from cache on every call. Starting a new conversation for each subject and turning off plugins you do not use saves more than any compression. Claude Code can also compact the conversation on its own at the size you choose: `/autocompact 200k`. Simulated on this history, input would drop by about 38%. That is an estimate, and each summary can lose detail. The [diagnostic](#diagnostic-where-your-tokens-go) shows your own numbers.
+**Conversation length matters most.** In that same usage, 97.7% of tokens were the conversation being re-read from cache on every call. Starting a new conversation for each subject and turning off plugins you do not use saves more than any compression. That is why Compress-token turns on the automatic summary at 200,000 tokens. The [diagnostic](#diagnostic-where-your-tokens-go) shows your own numbers.
 
 Tool counts are estimates at 4 characters per token; input and output counts come from the API.
 

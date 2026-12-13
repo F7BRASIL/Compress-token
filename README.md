@@ -124,10 +124,13 @@ Lê o histórico do Claude Code no seu computador e mostra a entrada e a saída 
 
 | Evento | Comportamento |
 |---|---|
+| Primeira conversa | Liga o resumo automático do Claude Code em 200 mil tokens e avisa você. Detalhes abaixo. |
 | `Bash` e `PowerShell` | Saídas acima de 4 mil caracteres chegam comprimidas ao agente quando a economia passa de 20%. |
 | `Grep` e buscas no terminal | O caminho repetido em cada linha vira um cabeçalho `▸ arquivo`, com os resultados abaixo. Nenhum resultado é perdido. |
 | `Read` | O conteúdo nunca muda. Em arquivo grande lido inteiro, sugere `smart_read`. |
 | Fim da resposta | Aos 200 mil tokens de conversa, e depois a cada 100 mil, avisa você de que vale resumir ou abrir outra. O aviso não entra no contexto do agente. |
+
+**Resumo automático da conversa.** Cada chamada relê a conversa inteira, e o padrão do Claude Code em modelos de 1 milhão de tokens é resumir só perto de 370 mil. O Compress-token grava `"autoCompactWindow": 200000` no seu `settings.json`, uma única vez, com cópia em `settings.json.compress-token.bak`, e o resumo passa a acontecer entre 160 e 200 mil. Se você já escolheu um tamanho ou desligou o resumo, nada muda. Para voltar ao padrão, digite `/autocompact auto` ou apague essa linha; ele não liga de novo. Desinstalar não remove a linha.
 
 O que a compressão faz:
 
@@ -139,7 +142,7 @@ Código, tabelas, CSV e listas de ids não perdem nenhuma linha. Comandos que fa
 
 **Original:** fica em `~/.compress-token/outputs`, só na sua máquina, e é apagado depois de um dia, na compressão seguinte. Ele pode conter o mesmo que seus comandos mostram, inclusive segredos.
 
-**Desligar:** defina `COMPRESS_TOKEN_AUTO=off`, que também desliga o aviso. Para remover os hooks instalados pelo npm, rode `npm run uninstall-hooks` na pasta do pacote.
+**Desligar:** defina `COMPRESS_TOKEN_AUTO=off`, que também desliga o aviso e, se definido antes da primeira conversa, o resumo automático. Para remover os hooks instalados pelo npm, rode `npm run uninstall-hooks` na pasta do pacote.
 
 ---
 
@@ -157,9 +160,18 @@ Código, tabelas, CSV e listas de ids não perdem nenhuma linha. Comandos que fa
 
 O `outline` ajuda quando basta a estrutura ou um trecho. Se depois o arquivo inteiro for lido, não há economia. Em CSV, JSON, logs e imagens, o ganho depende do arquivo.
 
+**Em conversa longa, com o resumo automático:** custo 14% menor e entrada 48% menor, com a mesma qualidade. Foi um único par de conversas de 20 mensagens no Claude Sonnet 5.5, então é um primeiro resultado, não uma média. O custo cai menos que a entrada porque reler do cache é barato.
+
+| | Claude Code padrão | Com Compress-token |
+|---|---|---|
+| Custo | US$ 2,82 | US$ 2,43 |
+| Entrada | 9,66 milhões | 5,07 milhões |
+| Respostas certas | 17 de 18 | 17 de 18 |
+| Lembrou do combinado no início | sim | sim |
+
 **Em tarefas curtas, não há diferença de custo.** Rodamos três tarefas reais, cinco vezes com e cinco sem o plugin, no Claude Sonnet 5.5. Todas as 30 execuções acertaram, e o custo com o plugin foi 0,6% maior, dentro da variação normal (intervalo de 95%: de −3,9% a +5,4%). Dá para repetir com o [teste do repositório](./bench/README.md).
 
-**O que mais pesa é o tamanho da conversa.** Nesse mesmo uso, 97,7% dos tokens eram a conversa sendo relida do cache a cada chamada. Abrir uma conversa nova para cada assunto e desligar plugins que você não usa reduz mais do que qualquer compressão. O próprio Claude Code também resume a conversa sozinho no tamanho que você escolher: `/autocompact 200k`. Simulando isso nesse histórico, a entrada cairia cerca de 38%. É uma estimativa, e cada resumo pode perder detalhes. O [diagnóstico](#diagnóstico-para-onde-vão-seus-tokens) mostra os seus números.
+**O que mais pesa é o tamanho da conversa.** Nesse mesmo uso, 97,7% dos tokens eram a conversa sendo relida do cache a cada chamada. Abrir uma conversa nova para cada assunto e desligar plugins que você não usa reduz mais do que qualquer compressão. Por isso o Compress-token liga o resumo automático em 200 mil tokens. O [diagnóstico](#diagnóstico-para-onde-vão-seus-tokens) mostra os seus números.
 
 Contagens de ferramentas são estimativas de 4 caracteres por token; as de entrada e saída vêm da API.
 

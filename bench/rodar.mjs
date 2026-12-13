@@ -12,18 +12,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { PLUGIN, PROJECT, ROOT, ambiente, baixarProjeto, claudePath, erroDaApi } from './claude.mjs';
 import { TASKS, escreverReferencia, escreverRespostaErrada } from './tarefas.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PROJECT = { url: 'https://github.com/tj/commander.js', tag: 'v14.0.0' };
 const MAX_USD = '1.50';
 const TIMEOUT_MS = 10 * 60 * 1000;
-const PLUGIN = path.join(ROOT, 'plugin');
-let claudeCache;
-const claudePath = () => (claudeCache ??= claudeBin());
 
 const { values: opt } = parseArgs({
   options: {
@@ -38,28 +33,8 @@ const NAMES = opt.tarefas.split(',').map((s) => s.trim());
 for (const name of NAMES) if (!TASKS[name]) throw new Error(`tarefa desconhecida: ${name}`);
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'compress-token-bench-'));
-const base = path.join(work, 'base');
-execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', PROJECT.tag, PROJECT.url, base], { stdio: ['ignore', 'ignore', 'ignore'] });
-fs.rmSync(path.join(base, '.git'), { recursive: true, force: true });
+const base = baixarProjeto(work);
 
-/**
- * Executável do Claude. No Windows o `claude` do PATH é um `claude.cmd`, que o Node não consegue
- * iniciar sem shell (EINVAL) — e com shell, argumentos com espaço se perdem. O `.cmd` é um atalho
- * para `node_modules/@anthropic-ai/claude-code/bin/claude.exe`, então usamos o `.exe` de verdade.
- */
-function claudeBin() {
-  if (process.platform !== 'win32') return 'claude';
-  const probe = spawnSync('where', ['claude'], { encoding: 'utf8' });
-  const found = (probe.stdout ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const candidates = [
-    ...found.filter((f) => f.toLowerCase().endsWith('.exe')),
-    // Ao lado do claude.cmd fica o pacote com o executável real.
-    ...found.filter((f) => f.toLowerCase().endsWith('.cmd')).map((f) => path.join(path.dirname(f), 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe')),
-  ];
-  const exe = candidates.find((f) => fs.existsSync(f));
-  if (!exe) throw new Error(`não encontrei o claude.exe instalado (procurei em: ${found.join(', ') || 'PATH vazio'})`);
-  return exe;
-}
 function preparar(name) {
   const dir = path.join(work, `${name}-${Math.random().toString(36).slice(2)}`);
   fs.cpSync(base, dir, { recursive: true });
@@ -97,16 +72,6 @@ if (opt.conferir) {
   process.exit(falhas ? 1 : 0);
 }
 
-/** Primeira mensagem de erro da API, quando a execução não chega ao fim. */
-function erroDaApi(rows, end) {
-  const synthetic = rows.find((r) => r.type === 'assistant' && r.message?.model === '<synthetic>');
-  const texto = synthetic?.message?.content?.[0]?.text;
-  if (texto) return texto;
-  const api = [end?.api_error, end?.api_error_type, end?.terminal_reason].filter(Boolean).join(' ');
-  if (api) return `terminou com ${api}`;
-  return end ? `terminou com ${end.subtype ?? 'erro desconhecido'}` : 'nenhuma resposta';
-}
-
 /** Cota, limite de uso ou erro de API: a rodada inteira é inválida. */
 const cota = (msg) => /limit|quota|credit|rate.?limit|resets|api_error|usage_limit/i.test(msg);
 
@@ -121,11 +86,8 @@ function claude(cwd, prompt, withTool) {
   // Sem aspas: spawn sem shell entrega o caminho como um argumento só.
   if (withTool) args.push('--plugin-dir', PLUGIN);
 
-  const env = { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: 'false' };
-  for (const key of Object.keys(env)) if (/^(CLAUDECODE|CLAUDE_CODE_|COMPRESS_TOKEN)/.test(key)) delete env[key];
-
   return new Promise((resolve) => {
-    const child = spawn(claudePath(), args, { cwd, env, stdio: ['pipe', 'pipe', 'ignore'], shell: false });
+    const child = spawn(claudePath(), args, { cwd, env: ambiente(), stdio: ['pipe', 'pipe', 'ignore'], shell: false });
     const timer = setTimeout(() => child.kill(), TIMEOUT_MS);
     let out = '';
     child.stdout.on('data', (d) => (out += d));
