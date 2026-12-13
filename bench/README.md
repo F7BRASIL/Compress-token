@@ -74,4 +74,7 @@ Vinte mensagens na mesma conversa: combinados no início, 18 lotes de arquivos p
 
 É um par só, com uma conversa montada para ser longa. Falta repetir para saber quanto o resultado varia.
 
+**Rodada interrompida não é medição.** Se a cota de 5 horas acabar no meio (HTTP 429), o lado é marcado como inválido, vai para o campo `invalidados` do JSON e o programa sai com código 2. Isso já aconteceu: um segundo par foi interrompido com o lado "sem" em 14 de 18 notas, e antes da correção esse número seria lido como "o padrão do Claude Code erra mais". Ele não erra: a conversa foi cortada. Os arquivos com `-parcial` no nome não servem para comparar.
+
+
 Cada execução nova grava um JSON em `bench/resultados/`, que fica só na sua máquina, com `-parcial` no nome quando foi interrompida.

@@ -183,3 +183,62 @@ test('entrada com o bloco transport é atualizada dentro dele', (t) => {
   runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
   assert.deepEqual(readJson(clineFile(home)).mcpServers['compress-token'], { disabled: true, transport: { type: 'stdio', command: 'node', args: [INDEX] } });
 });
+
+const codexFile = (home) => path.join(home, '.codex', 'config.toml');
+const NOSSA = (toml) => /\[mcp_servers\.compress-token\][\s\S]*?(?=\n\[|\s*$)/.exec(toml)?.[0] ?? '';
+
+test('Codex recebe o servidor e mantém os outros ajustes', (t) => {
+  const home = tempHome(t);
+  const original = '[windows]\nsandbox = "elevated"\n\n[mcp_servers.outro]\ncommand = "x"\n';
+  write(codexFile(home), original);
+  const r = runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  const toml = fs.readFileSync(codexFile(home), 'utf8');
+  assert.match(r.out, /✓ Codex/);
+  // O que já existia continua exatamente igual.
+  assert.ok(toml.startsWith(original), toml);
+  assert.match(NOSSA(toml), /command = "node"/);
+  assert.ok(NOSSA(toml).includes(INDEX.replaceAll('\\', '\\\\')), NOSSA(toml));
+});
+
+test('Codex instalado e ainda sem config também é configurado', (t) => {
+  const home = tempHome(t);
+  fs.mkdirSync(path.join(home, '.codex'));
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.match(NOSSA(fs.readFileSync(codexFile(home), 'utf8')), /command = "node"/);
+});
+
+test('reinstalar no Codex não duplica a seção', (t) => {
+  const home = tempHome(t);
+  fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  const first = fs.readFileSync(codexFile(home), 'utf8');
+  const r = runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.equal(fs.readFileSync(codexFile(home), 'utf8'), first);
+  assert.equal((first.match(/\[mcp_servers\.compress-token\]/g) ?? []).length, 1);
+  // O caminho já está certo: não há o que trocar.
+  assert.match(r.out, /Codex/);
+});
+
+test('Codex com outro comando para o compress-token é atualizado, sem tocar no resto', (t) => {
+  const home = tempHome(t);
+  const antes = '[model]\nname = "x"\n\n[mcp_servers.compress-token]\ncommand = "npx"\nargs = ["-y", "compress-token"]\n\n[mcp_servers.outro]\ncommand = "y"\n';
+  write(codexFile(home), antes);
+  runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  const toml = fs.readFileSync(codexFile(home), 'utf8');
+  // Caminho do Windows em TOML usa barra invertida duplicada. Comparação literal, sem regex.
+  const esperado = `args = ["${INDEX.replaceAll('\\', '\\\\')}"]`;
+  assert.ok(NOSSA(toml).includes(esperado), `${NOSSA(toml)} não contém ${esperado}`);
+  assert.match(toml, /\[mcp_servers\.outro\]\ncommand = "y"/);
+  assert.match(toml, /\[model\]\nname = "x"/);
+  assert.equal((toml.match(/compress-token/g) ?? []).length, 1);
+});
+
+test('config do Codex ilegível fica intacto e o instalador avisa', (t) => {
+  const home = tempHome(t);
+  const original = 'isto nao e toml [ nem de longe\n';
+  write(codexFile(home), original);
+  const r = runScript('scripts/install-mcp.mjs', testEnv(home, pathWith()));
+  assert.equal(fs.readFileSync(codexFile(home), 'utf8'), original);
+  assert.match(r.out, /Codex.*não alterado/);
+});
+

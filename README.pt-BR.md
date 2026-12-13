@@ -46,7 +46,17 @@ Em versões do Claude Code anteriores à 2.1.275, use `/plugin marketplace add F
 
 ## O que medimos
 
-<!-- LONGA -->
+**Conversa longa, com e sem o resumo automático.** Um par de conversas de 20 mensagens num projeto público (commander.js), Claude Sonnet 5.5. Os dois lados fizeram o trabalho: 17 de 18 notas certas, 18 de 18 seguindo a regra combinada no início, e os dois ainda lembraram dos combinados no fim depois do resumo.
+
+| | Claude Code padrão | Com compress-token |
+|---|---|---|
+| Custo | US$ 2,82 | US$ 2,43 (**−14%**) |
+| Tokens de entrada | 9,66 mi | 5,07 mi (**−48%**) |
+| Chamadas | 57 | 57 |
+| Resumos | 1 | 2 |
+| Notas certas | 17/18 | 17/18 |
+
+O custo cai menos que a entrada porque reler do cache é barato. **Isto é um par, não uma média** — um segundo par foi interrompido quando a cota de 5 horas da conta acabou e foi descartado, em vez de contado. Dá para repetir: `node bench/longa.mjs --turnos 18` (cerca de US$ 5).
 
 **Tarefas curtas: nenhuma diferença.** Três tarefas reais, cinco rodadas de cada lado, as 30 certas. O custo com o plugin foi 0,6% maior, dentro da variação normal (intervalo de 95%: de −3,9% a +5,4%).
 
@@ -70,7 +80,7 @@ Para adicionar as ferramentas MCP aos editores encontrados no computador:
 npm install -g compress-token
 ```
 
-Ele guarda uma cópia antes de alterar um arquivo e não toca nos que não consegue ler. Se o seu npm bloquear scripts de instalação, rode `compress-token-setup`. No Codex: `codex mcp add compress-token -- npx -y compress-token`.
+Ele guarda uma cópia antes de alterar um arquivo e não toca nos que não consegue ler. Se o seu npm bloquear scripts de instalação, rode `compress-token-setup`. Ele também configura o Codex, em `~/.codex/config.toml`; se preferir à mão: `codex mcp add compress-token -- npx -y compress-token`.
 
 ## O resumo automático
 

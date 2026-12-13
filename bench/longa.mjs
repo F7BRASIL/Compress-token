@@ -136,18 +136,40 @@ async function run(side) {
     send();
   }
   const sizes = [...calls.values()];
+  // Rodada interrompida (cota, erro de API) não mede nada: não vale conferir as notas nem gravar números.
+  if (r.erro) return { ...r, chamadas: sizes.length, entrada: sizes.reduce((a, b) => a + b, 0), maiorContexto: Math.max(0, ...sizes), incompleta: true };
   return { ...r, chamadas: sizes.length, entrada: sizes.reduce((a, b) => a + b, 0), maiorContexto: Math.max(0, ...sizes), ...check(dir) };
 }
 
 const results = [];
+const invalidados = [];
+let interrompido = null;
 for (const side of opt.lados.split(',')) {
   const r = await run(side);
-  results.push(r);
   console.log(JSON.stringify(r, null, 2));
-  if (r.erro) break;
+  if (r.erro) {
+    // Cota estourada ou erro de API: a rodada inteira é inválida, e o par não existe.
+    invalidados.push(r);
+    interrompido = r.erro;
+    break;
+  }
+  results.push(r);
 }
-const file = path.join(ROOT, 'bench', 'resultados', `longa-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`);
+const file = path.join(ROOT, 'bench', 'resultados', `longa-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${interrompido ? '-parcial' : ''}.json`);
 fs.mkdirSync(path.dirname(file), { recursive: true });
-fs.writeFileSync(file, JSON.stringify({ modelo: opt.modelo, limite: opt.limite, projeto: PROJECT, turnos: turns.length, resultados: results }, null, 2) + '\n');
+const record = { modelo: opt.modelo, limite: opt.limite, projeto: PROJECT, turnos: turns.length, resultados: results };
+if (invalidados.length) record.invalidados = invalidados;
+fs.writeFileSync(file, JSON.stringify(record, null, 2) + '\n');
 fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 });
-console.log(`Detalhes em ${path.relative(ROOT, file)}`);
+if (!results.length) {
+  console.log(`Nenhuma conversa completa. ${interrompido}`);
+  console.log('A cota da conta acabou; nada foi medido. Tente de novo depois do reset.');
+  process.exit(2);
+}
+if (results.length < opt.lados.split(',').length) {
+  console.log(`\nPar incompleto: só ${results.length} de ${opt.lados.split(',').length} lados terminaram (${interrompido}).`);
+  console.log(`Detalhes em ${path.relative(ROOT, file)}`);
+  process.exitCode = 2;
+} else {
+  console.log(`Detalhes em ${path.relative(ROOT, file)}`);
+}
