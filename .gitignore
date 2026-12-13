@@ -6,3 +6,5 @@ build/
 ~/.compress-token-stats.json
 .DS_Store
 *.tsbuildinfo
+# resultados do benchmark são locais: cada execução consome cota e vale para a sua máquina
+bench/resultados/
