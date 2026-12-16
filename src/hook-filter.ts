@@ -8,12 +8,14 @@
  *     porque o agente precisa do texto exato para editar.
  *   - SessionStart: na primeira vez, liga o resumo automático da conversa (autoCompactSetup.ts).
  *   - Stop: avisa o usuário quando a conversa fica longa (longConversation.ts).
+ *   - UserPromptSubmit: avisa antes de continuar uma conversa grande com o cache expirado (coldConversation.ts).
  *
  * COMPRESS_TOKEN_AUTO=off desliga tudo. Em qualquer falha não responde nada, e o Claude Code segue com a saída original.
  */
 import { readFileSync } from 'fs';
 import { enableAutoCompact } from './autoCompactSetup.js';
 import { autoCompress, type ToolResponse } from './autoCompress.js';
+import { coldConversation, type PromptPayload } from './coldConversation.js';
 import { longConversationNotice } from './longConversation.js';
 import { estimateTokens, recordSaved } from './metrics.js';
 import { saveOriginal } from './outputStore.js';
@@ -84,6 +86,10 @@ try {
     /* desligado pelo usuário */
   } else if (payload.hook_event_name === 'SessionStart') notify(enableAutoCompact());
   else if (payload.hook_event_name === 'Stop') handleStop(payload);
+  else if (payload.hook_event_name === 'UserPromptSubmit') {
+    const output = coldConversation(payload as PromptPayload);
+    if (output) process.stdout.write(JSON.stringify(output));
+  }
   else if (payload.hook_event_name === 'PostToolUse') {
     const tool = payload.tool_name ?? '';
     if (tool === 'Read') handleRead(payload);

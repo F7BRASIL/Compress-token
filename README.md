@@ -38,6 +38,7 @@ From then on it works by itself:
 | First conversation | Turns on Claude Code's automatic summary at 200,000 tokens and tells you. [Details](#the-automatic-summary) |
 | Long terminal output | Repeated lines are merged. Logs over 300 lines lose the middle but keep errors, warnings and stack traces |
 | Searches | The path repeated on every line becomes one header per file. No match is lost |
+| Cold conversation | You come back after lunch and the cache has expired: before you pay for the history again, it warns you and offers to continue in a new conversation |
 | Long conversation | If it still grows past 200,000 tokens, you get a notice. It does not enter the agent's context |
 
 After a few days, `npx compress-token` compares your average tokens per call before and after.
@@ -99,6 +100,7 @@ By default, on 1M-token models, Claude Code only summarizes a conversation near 
 - Everything runs on your computer. There is no account, server or telemetry.
 - When a long output is shortened, the original stays in `~/.compress-token/outputs` for one day and the agent is told where it is. It may contain whatever your commands print, including secrets.
 - Code, tables, CSV and id lists never lose a line. Failed commands are left alone.
+- **Cold conversations:** coming back to a conversation of 110k tokens or more after its cache expired pays for the whole history again, so the plugin holds that message once, before any token is spent. Send it again to continue, or open a new conversation in the same folder and type `resume`. The summary is built from local history without calling the model and kept in `~/.compress-token/retomada` for one day; it contains excerpts of the conversation. `COMPRESS_TOKEN_COLD=off` turns this off.
 - `COMPRESS_TOKEN_AUTO=off` turns off all automatic behavior. Set it before the first conversation to also skip the automatic summary.
 
 ## MCP tools
