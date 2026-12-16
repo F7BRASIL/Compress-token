@@ -28,6 +28,7 @@ function main() {
     (settings.hooks.PostToolUse ??= []).push({ matcher: 'Bash|PowerShell|Grep|Read', hooks });
     (settings.hooks.SessionStart ??= []).push({ matcher: 'startup', hooks });
     (settings.hooks.Stop ??= []).push({ hooks });
+    (settings.hooks.UserPromptSubmit ??= []).push({ hooks });
   });
   console.log(`[compress-token] hooks ${changed ? 'instalados' : 'já instalados'} em ${CLAUDE_SETTINGS}`);
 }

@@ -38,6 +38,7 @@ A partir daí ele age sozinho:
 | Primeira conversa | Liga o resumo automático do Claude Code em 200 mil tokens e avisa você. [Detalhes](#o-resumo-automático) |
 | Saída longa de terminal | Linhas repetidas são juntadas. Logs com mais de 300 linhas perdem o meio, mas mantêm erros, avisos e stack traces |
 | Buscas | O caminho repetido em cada linha vira um cabeçalho por arquivo. Nenhum resultado se perde |
+| Conversa fria | Você volta depois do almoço, o cache expirou: antes de pagar o histórico de novo, ele avisa e oferece continuar numa conversa nova. [Detalhes](#conversa-fria) |
 | Conversa longa | Se ainda assim passar de 200 mil tokens, você recebe um aviso. Ele não entra no contexto do agente |
 
 Depois de alguns dias, `npx compress-token` compara a média de tokens por chamada antes e depois.
@@ -84,6 +85,15 @@ npm install -g compress-token
 ```
 
 Ele guarda uma cópia antes de alterar um arquivo e não toca nos que não consegue ler. Se o seu npm bloquear scripts de instalação, rode `compress-token-setup`. Ele também configura o Codex, em `~/.codex/config.toml`; se preferir à mão: `codex mcp add compress-token -- npx -y compress-token`.
+
+## Conversa fria
+
+O cache do Claude Code dura de 5 minutos a 1 hora. Se você volta a uma conversa grande (110 mil tokens ou mais) depois disso, a próxima mensagem paga o histórico inteiro de novo. O plugin segura essa mensagem uma vez, antes de gastar:
+
+- para continuar assim mesmo, envie a mensagem de novo;
+- para gastar menos, abra uma conversa nova na mesma pasta e escreva `retomar`.
+
+O resumo é montado do histórico local, sem chamar o modelo, e fica em `~/.compress-token/retomada` por um dia. Ele contém trechos da conversa. `COMPRESS_TOKEN_COLD=off` desliga.
 
 ## O resumo automático
 
